@@ -1,0 +1,26 @@
+/* TradeCover. Fills whatever positions it (a card). The wash is the one gradient in the app: it is the placeholder
+   for a trade or day with no chart, tinted by the result, so the colour is data. */
+
+.j-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; user-select: none; -webkit-user-drag: none; }
+
+.j-cover {
+  --wash: color-mix(in srgb, var(--dim) 14%, transparent);
+  --ink: var(--text-2);
+  position: absolute; inset: 0; overflow: hidden;
+  background: color-mix(in srgb, var(--raised) 60%, var(--surface));
+}
+.j-cover::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(115% 85% at 16% 82%, var(--wash) 0%, transparent 64%);
+}
+.j-cover.pos { --wash: color-mix(in srgb, var(--positive) 30%, transparent); --ink: var(--pos-ink); }
+.j-cover.neg { --wash: color-mix(in srgb, var(--negative) 30%, transparent); --ink: var(--negative); }
+:root[data-theme="light"] .j-cover { background: color-mix(in srgb, var(--raised) 24%, var(--surface)); }
+:root[data-theme="light"] .j-cover.pos { --wash: color-mix(in srgb, var(--positive) 20%, transparent); }
+:root[data-theme="light"] .j-cover.neg { --wash: color-mix(in srgb, var(--negative) 18%, transparent); }
+
+.j-cover .fig {
+  position: absolute; right: 14px; bottom: 46px; max-width: calc(100% - 24px);
+  font: 300 var(--fig-size, clamp(26px, 2.6vw, 34px)) / 1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: -0.03em;
+  color: var(--ink); white-space: nowrap; text-align: right;
+}

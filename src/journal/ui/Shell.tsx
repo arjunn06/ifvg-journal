@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarDays, ChartNoAxesColumn, ChevronDown, Crosshair, EyeOff, LayoutGrid, LogOut, Plus, Search, Wallet, MoreHorizontal, Sparkles, X } from 'lucide-react';
+import { BookOpen, CalendarCheck, CalendarDays, ChartNoAxesColumn, ChevronDown, Crosshair, EyeOff, LayoutGrid, LogOut, NotebookPen, Plus, Search, Wallet, MoreHorizontal, Sparkles, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useJournal, exitDemo } from '../JournalProvider';
 import { BLUEPILL } from '../access/bluepill';
@@ -59,6 +59,49 @@ function ScopeSwitcher() {
         </div>
       )}
       <AccountDialog open={adding} onClose={() => setAdding(false)} onSaved={(id) => { setAdding(false); setScope(id); }} onDemo={() => undefined} />
+    </div>
+  );
+}
+
+/**
+ * The "+" in the top bar (and the Add button in the phone's bottom bar): the two things you journal.
+ * A trade opens the quick-log sheet (which offers the full form); a week opens the review, where each day is sorted
+ * into "followed the rules" or "broke the rules".
+ */
+function AddMenu({ placement }: { placement: 'top' | 'bar' }) {
+  const { open, setOpen, ref } = usePopover();
+  const { open: openLog } = useQuickLog();
+  const nav = useNavigate();
+  const menu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (open) menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus(); }, [open]);
+  const pick = (go: () => void) => () => { setOpen(false); go(); };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    const to = e.key === 'ArrowDown' ? (i + 1) % items.length : e.key === 'ArrowUp' ? (i - 1 + items.length) % items.length : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : -1;
+    if (to >= 0) { e.preventDefault(); items[to]?.focus(); }
+    else if (e.key === 'Escape') trigger.current?.focus(); // usePopover closes it; focus goes back to the button
+    else if (e.key === 'Tab') setOpen(false);
+  };
+  const bar = placement === 'bar';
+  return (
+    <div ref={ref} style={{ position: 'relative', display: bar ? 'contents' : undefined }}>
+      <button ref={trigger} className={bar ? undefined : 'j-add'} onClick={() => setOpen(!open)} aria-label="Add" aria-haspopup="menu" aria-expanded={open}>
+        <Plus />{bar && <span>Add</span>}
+      </button>
+      {open && (
+        <div ref={menu} className={`j-pop j-add-menu ${placement}`} role="menu" aria-label="Add" onKeyDown={onKeyDown}>
+          <button role="menuitem" onClick={pick(openLog)}>
+            <NotebookPen aria-hidden="true" />
+            <span><b>Journal trade</b><span className="j-meta">Quick log or the full entry</span></span>
+          </button>
+          <button role="menuitem" onClick={pick(() => nav('/review'))}>
+            <CalendarCheck aria-hidden="true" />
+            <span><b>Journal week</b><span className="j-meta">Sort each day: rules followed or broken</span></span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -132,7 +175,8 @@ function Palette({ onClose }: { onClose: () => void }) {
   const items = useMemo(() => {
     const s = q.trim().toLowerCase();
     const pages: PaletteItem[] = NAV.map((n) => ({ key: n.to, label: n.label, hint: 'Go to', to: n.to }));
-    pages.push({ key: '/trades/new', label: 'Log a trade', hint: 'Action', to: '/trades/new' });
+    pages.push({ key: '/trades/new', label: 'Journal trade', hint: 'Action', to: '/trades/new' });
+    pages.push({ key: '/review', label: 'Journal week', hint: 'Action', to: '/review' });
     const light = resolvedTheme === 'light';
     pages.push({ key: 'theme', label: light ? 'Switch to dark theme' : 'Switch to light theme', hint: 'Action', run: () => setTheme(light ? 'dark' : 'light') });
     for (const m of VIEW_MODES) if (m !== view) pages.push({ key: `view-${m}`, label: VIEW_COPY[m].action, hint: 'Action', run: () => setViewMode(m) });
@@ -175,7 +219,6 @@ export function Shell() {
 
 function ShellInner() {
   const { pathname } = useLocation();
-  const { open: openLog } = useQuickLog();
   const nav = useNavigate();
   const { isDemo } = useJournal();
   const [palette, setPalette] = useState(false);
@@ -208,7 +251,7 @@ function ShellInner() {
           <button className="j-search" onClick={() => setPalette(true)} aria-label="Search">
             <Search /> <span>Search trades and pages</span> <kbd>⌘K</kbd>
           </button>
-          <button className="j-btn primary" onClick={openLog} aria-label="Log trade"><Plus /> <span className="lbl">Log trade</span></button>
+          <AddMenu placement="top" />
           <UserMenu />
         </header>
         <main className="j-canvas">
@@ -229,7 +272,7 @@ function ShellInner() {
         {[NAV[0], NAV[1]].map((n) => (
           <NavLink key={n.to} to={n.to} aria-current={isActive(pathname, n.match) ? 'page' : undefined}><n.icon /><span>{n.label}</span></NavLink>
         ))}
-        <button onClick={openLog} aria-label="Log a trade"><Plus /><span>Log</span></button>
+        <AddMenu placement="bar" />
         <NavLink to="/calendar" aria-current={isActive(pathname, ['/calendar']) ? 'page' : undefined}><CalendarDays /><span>Calendar</span></NavLink>
         <div ref={more.ref} style={{ position: 'relative', display: 'contents' }}>
           <button onClick={() => more.setOpen(!more.open)} aria-label="More" aria-expanded={more.open}><MoreHorizontal /><span>More</span></button>

@@ -26,6 +26,7 @@ const TradeView = lazy(() => import('@/journal/pages/TradeView'));
 const TradeForm = lazy(() => import('@/journal/pages/TradeForm'));
 const CalendarPage = lazy(() => import('@/journal/pages/Calendar'));
 const Reports = lazy(() => import('@/journal/pages/Reports'));
+const Review = lazy(() => import('@/journal/pages/Review'));
 const Accounts = lazy(() => import('@/journal/pages/Accounts'));
 const Playbook = lazy(() => import('@/journal/pages/Playbook'));
 const Upgrade = lazy(() => import('./pages/Upgrade'));
@@ -88,6 +89,7 @@ const App = () => (
                       <Route path="/trades/edit/:id" element={<TradeForm />} />
                       <Route path="/trades/:id" element={<TradeView />} />
                       <Route path="/calendar" element={<CalendarPage />} />
+                      <Route path="/review" element={<Review />} />
                       <Route path="/reports" element={<Reports />} />
                       <Route path="/weekly-report" element={<Navigate to="/reports?tab=periods" replace />} />
                       <Route path="/monthly-report" element={<Navigate to="/reports?tab=periods" replace />} />

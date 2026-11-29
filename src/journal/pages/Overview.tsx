@@ -14,6 +14,8 @@ import { dec2, int, isoDate, money, pct, relativeDay, rMult, signedMoney, timeHM
 import { SESSIONS, sessionLabel } from '../types';
 import { Avatar, Empty, ErrorBlock, Kpis, PageHeader, Panel, PnL, Range, RankList, Signed, Skel, Tabs, hueFor } from '../ui/kit';
 import { DailyBars, LineChart } from '../ui/charts';
+import { useDayReviews } from './review/useDayReviews';
+import { followStats } from './review/stats';
 
 type ChartTab = 'equity' | 'daily' | 'drawdown';
 
@@ -46,6 +48,9 @@ export default function Overview() {
     return w ? summarize(inWindow(scopeTrades, w)) : null;
   }, [scopeTrades, period]);
   const adherence = useMemo(() => planAdherence(viewTrades, mistakes), [viewTrades, mistakes]);
+  // Follow rate: the share of trades taken on days the trader marked "followed the rules" in the weekly review.
+  const { reviews } = useDayReviews();
+  const follow = useMemo(() => followStats(viewTrades, reviews), [viewTrades, reviews]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the text is built by formatters that follow the header's view, so a change of view must rebuild it
   const finding = useMemo(() => topFinding(viewTrades, strategies, mistakes, currency), [viewTrades, strategies, mistakes, currency, J.view]);
   const sessions = useMemo(() => {
@@ -165,10 +170,15 @@ export default function Overview() {
         { label: 'Net result', tone: toneOf(s.net), result: s.net, value: money(s.net, currency, { sign: true }),
           note: netDelta != null ? <><b>{money(netDelta, currency, { sign: true })}</b> vs prior {periodLabel}</> : `${int(s.count)} closed trades` },
         { label: 'Win rate', value: pct(s.winRate), note: `${s.wins} won · ${s.losses} lost · ${s.flat} flat` },
+        // Sits beside the win rate, same shape. Until a day has been reviewed it falls back to the older tag-based figure.
+        follow.rate != null
+          ? { label: 'Rules followed', value: pct(follow.rate, 0), note: `${follow.followed.trades} followed · ${follow.broke.trades} broke` }
+          : adherence
+            ? { label: 'Plan followed', value: pct(adherence.pct, 0), note: `${adherence.clean} of ${adherence.total} clean · from tags` }
+            : { label: 'Rules followed', value: '—', note: <button className="j-link" onClick={() => nav('/review')}>Review your week</button> },
         { label: 'Profit factor', value: s.profitFactor == null ? '—' : dec2(s.profitFactor), note: s.avgWin != null && s.avgLoss != null ? `avg ${money(s.avgWin, currency, { decimals: 0 })} / ${money(-s.avgLoss, currency, { decimals: 0 })}` : 'needs a win and a loss' },
         { label: 'Expectancy', value: rMult(s.avgR), unit: 'per trade', note: s.expectancy != null ? `${money(s.expectancy, currency, { sign: true, decimals: 0 })} a trade` : undefined },
         { label: 'Max drawdown', value: s.maxDrawdown ? money(-s.maxDrawdown, currency, { decimals: 0 }) : money(0, currency, { decimals: 0 }), note: startBalance ? `${unlessHidden(pct((s.maxDrawdown / startBalance) * 100, 1))} of starting balance` : undefined },
-        { label: 'Plan followed', value: adherence ? pct(adherence.pct, 0) : '—', note: adherence ? `${adherence.clean} of ${adherence.total} trades clean` : undefined },
       ]} />
 
       <div className="j-grid">

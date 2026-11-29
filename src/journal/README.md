@@ -4,7 +4,7 @@ A trading journal for futures/forex traders who work ICT / iFVG setups: log a tr
 the mistakes, then review edge by session, setup, confluence score and behaviour. Style: **data terminal**, dark.
 
 Everything signed-in renders inside `ui/Shell.tsx` (56px icon rail, top bar with account scope switcher,
-⌘K search, *Log trade*, bottom bar on phones). Pages return their content only: no layout, no sidebar.
+⌘K search, the *+* menu with *Journal trade* and *Journal week*, bottom bar on phones). Pages return their content only: no layout, no sidebar.
 The one exception is `/onboarding`: a full-screen first-run flow (sign up → verify email by 6-digit code →
 add account → import trades or "Import later"). `onboarding/OnboardingGate.tsx` sends a user with no account
 and no `profiles.has_completed_onboarding` there from anywhere in the app, and sends finished users away from it.
@@ -46,10 +46,38 @@ on its own. Quote the offer from `access/bluepill.ts`, never retype it. Everythi
   (accent blue). Everything else is white or grey. Primary action = white pill (`j-btn primary`), one per screen.
 - No gradients, glows, glass, emoji, icons in tinted squares, sparklines in KPIs, rainbow charts, zebra rows,
   icon-topped cards, "Welcome back". Icons are lucide outline, 16–18px, grey.
+  The one gradient is `ui/TradeCover`: a trade or day with no chart gets its result set large on a faint green (profit) or red (loss) wash,
+  and a chart gets a dark scrim behind its text. Nothing else uses one.
 - Radius: cards 6px, controls full pill (`j-btn`) or 8px (inputs). Gap 24, canvas pad 32 (16–18 on phone).
 - Tokens (in `journal.css :root`): `--ground --surface --raised --active --line --rule --control --text --text-2 --dim --sig
   --positive --negative --warning --pos-ink`. **Do not use `--border`, `--muted`, `--accent`: those belong to shadcn.**
 - Class names are `j-` prefixed. Never use bare Tailwind-colliding names (`inline`, `grid`, `row`, `card`).
+
+## Journal week and month (`pages/Review.tsx`, route `/review`, `?view=month`)
+
+Opened from the top bar's **+** menu (`AddMenu` in `ui/Shell.tsx`; on phones the bottom bar's *Add*). Every trading day of the week (Mon–Sun) or month
+is a card; the trader drags each into *Followed the rules* or *Broke the rules*. A day is the closed trades of that calendar date (same rule as the
+calendar), across the accounts in scope, and the verdict is per user per day, not per account.
+
+- Card picture: `ui/TradeCover` shows the screenshot of the day's biggest-impact trade that has one, else the day's result on the green or red wash.
+  The figure follows the header $ / % / hidden switch. Sample trades carry generated candlestick charts (`demo.ts`, `chartShot`) so both states show.
+- Phones (max-width 860px) get a Tinder-style deck instead of the board (`review/SwipeDeck.tsx`): the days still to review are a stack, the top card is swiped
+  **right = followed the rules, left = broke them** (a stamp and tint grow with the swipe; past ~28% of the card's width, or a quick flick, it flies off).
+  The round buttons and the arrow keys do the same, Undo takes the last answer back, and `review/SortedList.tsx` under the deck lists the answered days
+  with a flip button and a "review again" button each. Same data and the same `place()` as the board, so nothing else differs.
+- Drag is pointer-based (`review/useCardDrag.ts`), because HTML5 drag-and-drop does not fire on touch: mouse lifts after 4px, touch after a 200ms hold
+  (moving first means scroll), Escape cancels, the page auto-scrolls near the edges. Every card also has ✓ / ✕ buttons (and a badge to take it back),
+  so nothing depends on dragging. Moves are announced in `.rv-live`.
+- **Follow rate** (`review/stats.ts`, `followStats`): trades taken on days marked *followed* ÷ trades on days that have a verdict, so it is per trade like the win rate
+  (8 of 10 trades = 80%). Unsorted days are left out, not counted against it. The dashboard shows it as **Rules followed** beside *Win rate* (period = the header
+  range; `Plan followed` from mistake tags is only the fallback until a day has been reviewed).
+- **Replay** (`review/Wrapped.tsx`): once every day is sorted the empty tray / finished deck offers *Save and see your week* (or month), a full-screen story in the
+  Spotify-Wrapped manner: intro, trades with a dot each, followed count, follow-rate ring, followed-vs-broke result, best and toughest day, then a summary card with
+  *Save image* (html-to-image; share sheet on phones, download elsewhere). Tap right/left or ←/→, hold to pause, Esc closes, it advances every ~6s unless the user
+  prefers reduced motion. It is always dark, whatever the theme. Amounts follow the $ / % / hidden switch, so a saved image never shows more than the app.
+- Verdicts: `review/useDayReviews.ts`. Live: `public.day_reviews` (`supabase/migrations/20261129090000_day_reviews.sql`, RLS on user_id). Until that
+  migration is applied they are kept in localStorage (the page says "saved on this device only") and copied up the first time the table answers.
+  Sample data keeps them in memory, pre-filled for the weeks before this one (off-plan = a spiral in the sample's mistake tags) so the dashboard has a rate.
 
 ## Building a screen
 

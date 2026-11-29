@@ -58,6 +58,39 @@ const EMO_LOSS = ['impatient', 'frustrated', 'doubtful', 'stressed'];
 
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
+/**
+ * A small candlestick chart as an inline image, standing in for the screenshot a trader would attach (up for a winner,
+ * down for a loser). It has its own tiny generator, so adding it never shifts the sample data's seeded sequence.
+ */
+function chartShot(seed: number, pnl: number): string {
+  let a = Math.imul(seed + 1, 2654435761) >>> 0;
+  const r = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const W = 360, H = 480, N = 10, step = W / (N + 1), bw = step * 0.5;
+  const dir = pnl > 0 ? 1 : pnl < 0 ? -1 : 0; // 1: price climbs (y falls)
+  let y = H * (dir > 0 ? 0.7 : dir < 0 ? 0.28 : 0.5);
+  const clamp = (v: number) => Math.max(40, Math.min(H - 40, v));
+  let body = '';
+  for (let i = 0; i < N; i++) {
+    const open = y;
+    const close = clamp(open - dir * 24 * (0.4 + r() * 0.9) + (r() - 0.5) * 34);
+    const hi = Math.min(open, close) - r() * 16, lo = Math.max(open, close) + r() * 16;
+    const x = step * (i + 1);
+    const col = close < open ? '#3fcf8e' : '#f0556b';
+    body += `<line x1="${x}" y1="${hi.toFixed(1)}" x2="${x}" y2="${lo.toFixed(1)}" stroke="${col}" stroke-width="2"/>`
+      + `<rect x="${(x - bw / 2).toFixed(1)}" y="${Math.min(open, close).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(3, Math.abs(close - open)).toFixed(1)}" rx="1.5" fill="${col}"/>`;
+    y = clamp(close + (r() - 0.5) * 6);
+  }
+  const grid = [0.25, 0.5, 0.75].map((f) => `<line x1="0" y1="${H * f}" x2="${W}" y2="${H * f}" stroke="#ffffff" stroke-opacity="0.06"/>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#15161d"/>${grid}${body}</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 export function buildDemo(now = new Date()): JournalData {
   const rand = rng(20261030);
   const pick = <T,>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
@@ -202,7 +235,7 @@ export function buildDemo(now = new Date()): JournalData {
           risk_amount: risk, risk_reward_ratio: 2.2,
           notes: pick(pnl > 0 ? NOTES.win : pnl < 0 ? NOTES.loss : NOTES.flat),
           emotions: pnl > 0 ? pick(EMO_WIN) : pnl < 0 ? pick(EMO_LOSS) : 'calm',
-          screenshots: null, confluence_score: score, created_at: exit.toISOString(),
+          screenshots: n % 4 === 0 ? [chartShot(n, pnl)] : null, confluence_score: score, created_at: exit.toISOString(),
         });
         for (const tag of uniqueTags) {
           mistakes.push({ id: `mk-${mistakes.length + 1}`, trade_id: id, mistake_tag: tag, description: null, severity: tag === 'Oversized' || tag === 'Revenge trade' ? 'high' : 'medium' });

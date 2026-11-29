@@ -1,0 +1,196 @@
+/* Review: day cards sorted into two lanes. Cards live in a portal while dragged, so card styles are not scoped under .rv. */
+
+.rv > * + * { margin-top: var(--gap); }
+.rv > .j-title-row + * { margin-top: 0; }
+.rv .j-title-row .j-actions { gap: 16px; }
+.rv-nav { display: inline-flex; align-items: center; gap: 4px; }
+.rv-range { min-width: 132px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; }
+.rv-after { display: flex; gap: 16px; justify-content: center; padding-top: 12px; }
+.rv-note { text-align: center; }
+.rv-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- tray and lanes ---------- */
+.rv-tray { transition: box-shadow 160ms ease; }
+.rv-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.rv-lane {
+  --lane: var(--positive); --lane-bg: var(--tint-pos);
+  min-height: 340px; padding: 18px 20px 22px; border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--lane-bg) 55%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 22%, transparent);
+  transition: box-shadow 160ms ease, background-color 160ms ease;
+}
+.rv-lane.broke { --lane: var(--negative); --lane-bg: var(--tint-neg); }
+.rv-lane > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; min-height: 24px; }
+.rv-lane h2 { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-section); line-height: 24px; font-weight: 600; letter-spacing: -0.005em; }
+.rv-lane h2 svg { width: 18px; height: 18px; stroke-width: 1.75; color: var(--lane); }
+.rv-empty { display: grid; place-items: center; min-height: 140px; padding: 14px; border: 1px dashed var(--control); border-radius: 8px; color: var(--dim); text-align: center; }
+.rv-lane .rv-empty { border-color: color-mix(in srgb, var(--lane) 34%, transparent); }
+
+/* While a card is in the air, every drop target shows itself and the one under the card answers. */
+html.rv-dragging, html.rv-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+html.rv-dragging .rv-tray { box-shadow: var(--shadow), 0 0 0 1px var(--control); }
+html.rv-dragging .rv-lane { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 55%, transparent); }
+.rv-lane[data-over="true"] { background: color-mix(in srgb, var(--lane-bg) 100%, var(--surface)); box-shadow: inset 0 0 0 2px var(--lane); }
+.rv-tray[data-over="true"] { box-shadow: var(--shadow), 0 0 0 2px var(--text-2); }
+
+/* ---------- cards ---------- */
+.rv { --card-min: 150px; --card-max: 172px; }
+.rv.month { --card-min: 120px; --card-max: 136px; }
+.rv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), var(--card-max))); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.rv.month .rv-grid { gap: 10px; }
+
+.rv-card {
+  --fig-size: clamp(26px, 2.6vw, 34px);
+  --card-pad: 12px; /* on the card itself: the lifted copy is portaled to <body>, outside .rv */
+  position: relative; overflow: hidden; aspect-ratio: 3 / 4; border-radius: 10px;
+  background: var(--raised); box-shadow: 0 0 0 1px var(--line), 0 6px 16px -10px rgba(0, 0, 0, 0.5);
+  color: var(--text); cursor: grab; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+  transition: transform 160ms var(--ease), box-shadow 160ms ease, opacity 160ms ease;
+}
+.rv-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--control), 0 10px 22px -12px rgba(0, 0, 0, 0.55); }
+.rv.month .rv-card, .rv-card.m { --fig-size: 21px; --card-pad: 9px; }
+.rv-card.is-lifted { opacity: 0.28; transform: none; }
+.rv-card.is-ghost {
+  position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; cursor: grabbing; transition: none;
+  box-shadow: 0 0 0 1px var(--control-hover), 0 22px 44px -12px rgba(0, 0, 0, 0.6);
+}
+.rv-card .j-cover .fig { font-size: var(--fig-size); right: var(--card-pad, 12px); bottom: 44px; }
+
+.rv-top, .rv-foot { position: absolute; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; padding: var(--card-pad); }
+.rv-top { top: 0; }
+.rv-foot { bottom: 0; align-items: center; }
+.rv-day { display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
+.rv-day b { font-size: 13px; font-weight: 600; letter-spacing: -0.005em; }
+.rv-day span { font-size: 11px; color: var(--text-2); }
+.rv-count { font-size: 11px; color: var(--dim); white-space: nowrap; }
+.rv-fig { font: 500 12px var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+.rv-fig.pos { color: #7fe0b9; } .rv-fig.neg { color: #ff8da1; } .rv-fig.flat { color: #e6e6ea; }
+
+/* A chart behind the text: darken the top and bottom so the day and the result stay readable on any screenshot. */
+.rv-card.has-img::before, .rv-card.has-img::after { content: ""; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; }
+.rv-card.has-img::before { top: 0; height: 64px; background: linear-gradient(to bottom, rgba(8, 8, 10, 0.7), transparent); }
+.rv-card.has-img::after { bottom: 0; height: 56px; background: linear-gradient(to top, rgba(8, 8, 10, 0.72), transparent); }
+.rv-card.has-img .rv-top, .rv-card.has-img .rv-foot { z-index: 2; }
+.rv-card.has-img .rv-day b { color: #fff; }
+.rv-card.has-img .rv-day span { color: rgba(255, 255, 255, 0.78); }
+.rv-card:not(.has-img) .rv-top, .rv-card:not(.has-img) .rv-foot { z-index: 2; }
+
+/* The two answers on a card waiting to be sorted, and the badge once it is in a lane. */
+.rv-acts { display: inline-flex; gap: 5px; }
+.rv-acts button, .rv-badge {
+  position: relative; display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms var(--ease);
+}
+.rv-acts button { background: color-mix(in srgb, var(--text) 13%, transparent); color: var(--text-2); }
+.rv-card.has-img .rv-acts button { background: rgba(10, 10, 12, 0.55); color: #fff; }
+.rv-acts button::after, .rv-badge::after { content: ""; position: absolute; inset: -5px; }
+.rv-acts .ok:hover, .rv-acts .ok:focus-visible { background: var(--positive); color: #fff; }
+.rv-acts .no:hover, .rv-acts .no:focus-visible { background: var(--negative); color: #fff; }
+.rv-acts button:active, .rv-badge:active { transform: scale(0.92); }
+.rv-acts svg, .rv-badge svg { width: 14px; height: 14px; stroke-width: 2.4; }
+.rv-badge.followed { background: var(--positive); color: #fff; }
+.rv-badge.broke { background: var(--negative); color: #fff; }
+.rv-badge.idle { background: transparent; }
+.rv-badge:hover { filter: brightness(1.12); }
+.rv.month .rv-acts button, .rv.month .rv-badge { width: 22px; height: 22px; }
+.rv.month .rv-acts svg, .rv.month .rv-badge svg { width: 12px; height: 12px; }
+.rv.month .rv-day b, .rv-card.m .rv-day b { font-size: 12px; }
+.rv.month .rv-count, .rv-card.m .rv-count { display: none; }
+.rv.month .rv-card .j-cover .fig, .rv-card.m .j-cover .fig { bottom: 38px; }
+
+.rv-skel { aspect-ratio: 3 / 4; border-radius: 10px; }
+
+@media (pointer: coarse) {
+  .rv-acts button, .rv-badge { width: 32px; height: 32px; }
+  .rv-acts button::after, .rv-badge::after { inset: -6px; }
+  .rv.month .rv-acts button, .rv.month .rv-badge { width: 28px; height: 28px; }
+}
+/* A month has 20-odd cards. On a wide screen the tray scrolls inside itself so the two lanes stay in reach of a drag. */
+@media (min-width: 861px) {
+  .rv.month .rv-tray { max-height: min(52vh, 470px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
+  .rv.month .rv-tray > header { position: sticky; top: -20px; z-index: 3; margin: -20px -24px 10px; padding: 20px 24px 8px; background: var(--surface); }
+}
+@media (max-width: 860px) {
+  .rv-lanes { grid-template-columns: minmax(0, 1fr); }
+  .rv-lane { min-height: 260px; padding: 16px; }
+  .rv-grid { grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); }
+  .rv .j-title-row .j-actions { gap: 10px; }
+  .rv-range { min-width: 0; }
+}
+@media (max-width: 480px) {
+  .rv { --card-min: 140px; }
+  .rv.month { --card-min: 104px; }
+}
+
+/* ---------- phone: the swipe deck ---------- */
+.rv-deck { --deck-w: max(200px, min(100%, 300px, calc((100svh - 430px) * 0.75))); display: grid; justify-items: center; gap: 12px; padding-top: 0; }
+.rv-deck-count { min-height: 16px; }
+.rv-deck-focus { width: var(--deck-w); border-radius: 14px; }
+.rv-stack { position: relative; width: 100%; aspect-ratio: 3 / 4; margin-bottom: 20px; } /* the foot of the stack peeks out below */
+.rv-stack .rv-card { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 16px; }
+.rv-stack .rv-card.rv-swipe { touch-action: pan-y; cursor: grab; will-change: transform; z-index: 3; }
+.rv-stack .rv-card.rv-swipe.is-held { cursor: grabbing; }
+.rv-stack .rv-card.rv-behind { pointer-events: none; z-index: 1; }
+.rv-stack .rv-card:hover { box-shadow: 0 0 0 1px var(--line), 0 6px 16px -10px rgba(0, 0, 0, 0.5); }
+.rv-stack .rv-card.rv-swipe:hover { box-shadow: 0 0 0 1px var(--control), 0 10px 22px -12px rgba(0, 0, 0, 0.55); }
+.rv-deck .rv-card { --fig-size: clamp(38px, calc(var(--deck-w) * 0.17), 54px); }
+.rv-deck .rv-card .j-cover .fig { right: 20px; bottom: 62px; }
+.rv-deck .rv-top, .rv-deck .rv-foot { padding: 16px 18px; }
+.rv-deck .rv-day b { font-size: 17px; }
+.rv-deck .rv-day span { font-size: 12px; }
+.rv-deck .rv-count, .rv-deck .rv-fig { font-size: 13px; }
+.rv-deck .rv-card.has-img::before { height: 84px; }
+.rv-deck .rv-card.has-img::after { height: 76px; }
+
+/* What the swipe is about to say: a tint over the card and a stamp, both stronger the further it travels. */
+.rv-wash { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.rv-wash.followed { background: color-mix(in srgb, var(--positive) 70%, transparent); }
+.rv-wash.broke { background: color-mix(in srgb, var(--negative) 70%, transparent); }
+.rv-stamp { position: absolute; top: 27%; z-index: 4; padding: 4px 12px; border: 3px solid; border-radius: 10px; font: 700 24px / 1.2 var(--font); letter-spacing: -0.01em; pointer-events: none; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35); }
+.rv-stamp.followed { left: 18px; color: #86e8c0; border-color: #86e8c0; transform: rotate(-12deg); }
+.rv-stamp.broke { right: 18px; color: #ff93a6; border-color: #ff93a6; transform: rotate(12deg); }
+
+.rv-hints { display: flex; justify-content: space-between; width: var(--deck-w); font-size: 12px; color: var(--dim); }
+.rv-hints span { transition: color 150ms ease; }
+.rv-hints .broke.on { color: var(--negative); }
+.rv-hints .followed.on { color: var(--pos-ink); }
+
+.rv-deck-btns { display: flex; align-items: center; gap: 28px; padding-top: 2px; }
+.rv-deck-btns button { display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border-radius: 50%; border: 2px solid; background: var(--surface); box-shadow: var(--shadow); cursor: pointer; transition: transform 120ms var(--ease), background-color 150ms ease, color 150ms ease, opacity 150ms ease; }
+.rv-deck-btns button svg { width: 28px; height: 28px; stroke-width: 2.2; }
+.rv-deck-btns .no { color: var(--negative); border-color: var(--negative); }
+.rv-deck-btns .ok { color: var(--pos-ink); border-color: var(--positive); }
+.rv-deck-btns .undo { width: 46px; height: 46px; color: var(--text-2); border-color: var(--control); }
+.rv-deck-btns .undo svg { width: 20px; height: 20px; stroke-width: 2; }
+.rv-deck-btns .no:active:not(:disabled) { background: var(--negative); color: #fff; }
+.rv-deck-btns .ok:active:not(:disabled) { background: var(--positive); color: #fff; }
+.rv-deck-btns button:active:not(:disabled) { transform: scale(0.92); }
+.rv-deck-btns button:disabled { opacity: 0.32; cursor: default; box-shadow: none; }
+
+.rv-stack.is-done { aspect-ratio: auto; margin-bottom: 0; }
+.rv-deck-done { display: grid; justify-items: center; gap: 8px; padding: 22px 18px; text-align: center; border: 1px dashed var(--control); border-radius: 16px; color: var(--text-2); }
+.rv-deck-done .j-btn { margin-top: 6px; }
+.rv-deck-done b { font-size: 15px; font-weight: 600; color: var(--text); }
+
+/* The days already answered, under the deck. */
+.rv-sorted { display: grid; gap: var(--gap); }
+.rv-lane.rv-sum { min-height: 0; padding: 16px 16px 6px; }
+.rv-sum ul { list-style: none; margin: 0; padding: 0; }
+.rv-sum li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto auto auto; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--lane) 16%, transparent); }
+.rv-sum li:first-child { border-top: 0; }
+.rv-thumb { position: relative; display: block; width: 36px; aspect-ratio: 3 / 4; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.rv-thumb .fig { display: none; }
+.rv-sum .d { display: grid; gap: 1px; line-height: 1.25; min-width: 0; }
+.rv-sum .d b { font-size: 13px; font-weight: 600; }
+.rv-sum .d span { font-size: 11px; color: var(--dim); }
+.rv-sum .v { min-width: 54px; text-align: right; font-size: 13px; }
+.rv-sum li button { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--dim); cursor: pointer; }
+.rv-sum li button:hover, .rv-sum li button:focus-visible { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+.rv-sum li button svg { width: 16px; height: 16px; stroke-width: 1.75; }
+
+/* The card flies past the screen edge: keep that from widening the page. */
+.j-canvas:has(.rv.is-deck) { overflow-x: clip; }
+
+/* The finish: every day is sorted, so the empty tray offers the replay. */
+.rv-finish { display: grid; justify-items: center; align-content: center; gap: 12px; min-height: 140px; }
+.rv-deck-done .j-btn.primary { margin-top: 8px; }

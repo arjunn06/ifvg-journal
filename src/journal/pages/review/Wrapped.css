@@ -1,0 +1,138 @@
+/* "Your week in trading": a full-screen story. It is always dark, whatever the app theme is, so the tokens it borrows
+   (the cover wash, the mark) are pinned to their dark values on .wr-root. */
+
+.wr-root {
+  --text: #ffffff; --text-2: #b9bbc0; --dim: #8a8c92; --surface: #131217; --raised: #212023; --line: #2a2a2e; --edge: #2d2d31;
+  --positive: #44a282; --negative: #e5566f; --pos-ink: #5fc39c;
+  --wr-pos: #62e2b3; --wr-neg: #ff7f96; --wr-amb: #f2c14e; --wr-bg: #0d0c11;
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; color: #fff; font-family: var(--font);
+}
+.wr-scrim { position: absolute; inset: 0; background: rgba(6, 6, 9, 0.84); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.wr-frame {
+  position: relative; width: min(100vw, 430px); height: min(100svh, 800px); overflow: hidden; background: var(--wr-bg); border-radius: 24px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08); outline: none; touch-action: manipulation;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+@media (max-width: 560px) { .wr-frame { width: 100vw; height: 100svh; border-radius: 0; } }
+
+/* progress bars: the current one fills over the slide's time; holding the screen pauses it */
+.wr-bars { position: absolute; z-index: 5; top: 14px; left: 16px; right: 16px; display: flex; gap: 5px; pointer-events: none; }
+.wr-bars i { position: relative; flex: 1; height: 3px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, 0.2); }
+.wr-bars i.done { background: rgba(255, 255, 255, 0.92); }
+.wr-bars b { position: absolute; inset: 0; background: rgba(255, 255, 255, 0.92); transform-origin: left; animation: wr-fill linear forwards; }
+.wr-bars b.full { animation: none; }
+.wr-frame.is-held .wr-bars b { animation-play-state: paused; }
+@keyframes wr-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.wr-close { position: absolute; z-index: 6; top: 26px; right: 14px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; transition: background-color 150ms ease; }
+.wr-close:hover { background: rgba(255, 255, 255, 0.2); }
+.wr-close svg { width: 18px; height: 18px; }
+.wr-root button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* a slide: two soft colour pools behind the words */
+.wr-slide { --g1: rgba(74, 138, 214, 0.5); --g2: rgba(68, 162, 130, 0.3); position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 84px 30px 44px; animation: wr-fade 420ms ease both; }
+.wr-slide[data-tone="green"] { --g1: rgba(68, 162, 130, 0.58); --g2: rgba(74, 138, 214, 0.24); }
+.wr-slide[data-tone="red"] { --g1: rgba(229, 86, 111, 0.55); --g2: rgba(217, 164, 65, 0.24); }
+.wr-slide[data-tone="amber"] { --g1: rgba(217, 164, 65, 0.5); --g2: rgba(229, 86, 111, 0.28); }
+.wr-slide[data-tone="mix"] { --g1: rgba(68, 162, 130, 0.46); --g2: rgba(229, 86, 111, 0.42); }
+.wr-slide::before {
+  content: ""; position: absolute; inset: -18%; z-index: 0; pointer-events: none;
+  background: radial-gradient(58% 42% at 20% 16%, var(--g1), transparent 70%), radial-gradient(54% 44% at 86% 90%, var(--g2), transparent 70%);
+  animation: wr-drift 14s ease-in-out infinite alternate;
+}
+.wr-slide > * { position: relative; z-index: 1; }
+@keyframes wr-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wr-drift { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 3%, 0) scale(1.08); } }
+.wr-in { animation: wr-rise 640ms var(--ease) both; animation-delay: var(--d, 0ms); }
+@keyframes wr-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+.wr-kick { margin: 0; font-size: 19px; line-height: 1.25; font-weight: 600; color: rgba(255, 255, 255, 0.78); letter-spacing: -0.01em; }
+.wr-h { margin: 0; font-size: clamp(40px, 11.5vw, 52px); line-height: 1.02; font-weight: 800; letter-spacing: -0.035em; }
+.wr-h.sm { font-size: clamp(30px, 8.5vw, 38px); line-height: 1.08; }
+.wr-h2 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
+.wr-big { margin: 0; font-size: clamp(110px, 38vw, 164px); line-height: 0.88; font-weight: 800; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+.wr-big.pos, .wr-line .pos, .wr-card .pos { color: var(--wr-pos); }
+.wr-line .neg, .wr-card .neg { color: var(--wr-neg); }
+.wr-line { margin: 6px 0 0; font-size: 20px; font-weight: 600; }
+.wr-line b { font-weight: 700; }
+.wr-sub { margin: 0; font-size: 16px; line-height: 1.35; color: rgba(255, 255, 255, 0.72); }
+.wr-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wr-amt.pos { color: var(--wr-pos); } .wr-amt.neg { color: var(--wr-neg); } .wr-amt.flat { color: #fff; }
+
+/* one dot per trade, in the order they closed */
+.wr-dots { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.wr-dots i { width: 17px; height: 17px; border-radius: 50%; background: rgba(255, 255, 255, 0.4); animation: wr-pop 420ms var(--ease) both; animation-delay: var(--d, 0ms); }
+.wr-dots i.pos { background: var(--wr-pos); } .wr-dots i.neg { background: var(--wr-neg); }
+.wr-dots.small { gap: 6px; } .wr-dots.small i { width: 10px; height: 10px; }
+@keyframes wr-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+
+/* the follow-rate ring */
+.wr-ring { position: relative; display: grid; place-items: center; width: min(66vw, 270px); aspect-ratio: 1; margin: 10px 0 6px; }
+.wr-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.wr-ring circle { fill: none; stroke-width: 13; }
+.wr-ring .track { stroke: rgba(255, 255, 255, 0.12); }
+.wr-ring .arc { stroke: #fff; stroke-linecap: round; stroke-dasharray: 553; stroke-dashoffset: var(--to, 0); animation: wr-ring 1.3s var(--ease) 250ms both; }
+@keyframes wr-ring { from { stroke-dashoffset: 553; } }
+.wr-ring .wr-big { font-size: clamp(64px, 20vw, 88px); line-height: 1; letter-spacing: -0.05em; }
+
+/* followed vs broke */
+.wr-pair { display: grid; gap: 22px; margin: 18px 0 6px; }
+.wr-pair .wr-kick { font-size: 15px; font-weight: 500; }
+.wr-fig { margin: 2px 0 2px; font-size: clamp(46px, 14vw, 62px); line-height: 1.02; font-weight: 800; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.wr-fig.none { color: rgba(255, 255, 255, 0.35); }
+
+/* best / toughest day */
+.wr-days { display: grid; gap: 14px; margin-top: 10px; }
+.wr-day { position: relative; height: 170px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); --fig-size: 46px; --card-pad: 18px; }
+.wr-day .top { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: grid; gap: 2px; padding: 16px 18px; }
+.wr-day .top b { font-size: 15px; font-weight: 700; }
+.wr-day .top span { font-size: 13px; color: rgba(255, 255, 255, 0.72); }
+.wr-day .j-cover .fig { right: 18px; bottom: 16px; font-size: var(--fig-size); }
+.wr-day.has-img::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to bottom, rgba(8, 8, 10, 0.72), transparent 45%, rgba(8, 8, 10, 0.7)); }
+.wr-day .fig { position: absolute; z-index: 2; right: 18px; bottom: 14px; font: 600 24px var(--mono); letter-spacing: -0.03em; }
+.wr-day .fig.pos { color: var(--wr-pos); } .wr-day .fig.neg { color: var(--wr-neg); }
+
+/* the card that gets saved as an image */
+.wr-card { display: grid; gap: 10px; padding: 24px 22px 22px; border-radius: 24px; background: linear-gradient(160deg, #1b1a22, #121116); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.wr-card .head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.8); margin-bottom: 8px; }
+.wr-card .wr-kick { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: #fff; }
+.wr-card .range { margin: -4px 0 6px; font-size: 14px; color: rgba(255, 255, 255, 0.6); }
+.wr-card dl { display: grid; gap: 0; margin: 0; }
+.wr-card dl > div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.wr-card dt { font-size: 14px; color: rgba(255, 255, 255, 0.66); }
+.wr-card dd { margin: 0; font: 600 18px var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.wr-card .rate { display: flex; align-items: center; gap: 14px; padding: 12px 0 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.wr-card .rate .v { font-size: 64px; line-height: 0.95; font-weight: 800; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+.wr-card .rate .l { display: grid; gap: 2px; font-size: 17px; font-weight: 700; line-height: 1.1; }
+.wr-card .rate small { font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.62); }
+.wr-card .chips { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+.wr-card .chips span { position: relative; display: grid; place-items: center; width: 44px; height: 52px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); }
+.wr-card .chips span em { position: absolute; top: 6px; font-style: normal; font-size: 10.5px; color: rgba(255, 255, 255, 0.6); }
+.wr-card .chips span svg { width: 17px; height: 17px; stroke-width: 2.6; margin-top: 12px; }
+.wr-card .chips .followed { background: rgba(98, 226, 179, 0.2); color: var(--wr-pos); }
+.wr-card .chips .broke { background: rgba(255, 127, 150, 0.2); color: var(--wr-neg); }
+.wr-card .chips.month span { width: 20px; height: 20px; border-radius: 5px; }
+.wr-card .chips.month span svg { width: 12px; height: 12px; margin: 0; }
+
+.wr-actions { display: flex; gap: 10px; margin-top: 14px; }
+.wr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 20px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: #fff; font: 600 15px var(--font); cursor: pointer; transition: background-color 150ms ease, transform 120ms var(--ease); }
+.wr-btn:hover { background: rgba(255, 255, 255, 0.14); }
+.wr-btn:active { transform: scale(0.97); }
+.wr-btn svg { width: 17px; height: 17px; }
+.wr-btn.primary { flex: 1; background: #fff; color: #0d0c11; border-color: #fff; }
+.wr-btn.primary:hover { background: #e9e9ee; }
+.wr-btn[disabled] { opacity: 0.6; cursor: progress; }
+.wr-saved { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.62); }
+.wr-saved svg { width: 14px; height: 14px; color: var(--wr-pos); }
+.wr-saved.err { color: var(--wr-neg); }
+
+@media (max-height: 700px) {
+  .wr-slide { padding-top: 70px; padding-bottom: 28px; gap: 6px; }
+  .wr-big { font-size: clamp(90px, 30vw, 130px); }
+  .wr-day { height: 140px; }
+  .wr-card { padding: 18px 18px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wr-slide, .wr-slide::before, .wr-in, .wr-dots i, .wr-ring .arc { animation: none !important; }
+  .wr-ring .arc { stroke-dashoffset: var(--to, 0); }
+}
