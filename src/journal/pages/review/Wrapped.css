@@ -119,8 +119,8 @@
 .wr-btn:hover { background: rgba(255, 255, 255, 0.14); }
 .wr-btn:active { transform: scale(0.97); }
 .wr-btn svg { width: 17px; height: 17px; }
-.wr-btn.primary { flex: 1; background: #fff; color: #0d0c11; border-color: #fff; }
-.wr-btn.primary:hover { background: #e9e9ee; }
+.wr-btn.primary { flex: 1; background: var(--action); color: var(--on-action); border-color: var(--action); }
+.wr-btn.primary:hover { background: var(--action-hover); border-color: var(--action-hover); }
 .wr-btn[disabled] { opacity: 0.6; cursor: progress; }
 .wr-saved { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.62); }
 .wr-saved svg { width: 14px; height: 14px; color: var(--wr-pos); }

@@ -39,7 +39,10 @@
 .auth-pw button svg { width: 16px; height: 16px; stroke-width: 1.5; }
 .auth-fine { font-size: 12px; line-height: 18px; color: var(--dim); }
 .auth-fine a, .auth-link { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--control); }
-.auth-fine a:hover, .auth-link:hover { color: var(--text); text-decoration-color: currentColor; }
+.auth-fine a:hover { color: var(--text); text-decoration-color: currentColor; }
+/* .auth-link is a button that does something (sign out, resend, switch email), so it is an action: blue. The links in the fine print stay grey. */
+.auth-link { color: var(--sig); text-decoration-color: color-mix(in srgb, var(--sig) 45%, transparent); }
+.auth-link:hover { color: color-mix(in srgb, var(--sig) 78%, var(--text)); text-decoration-color: currentColor; }
 .auth-link { font-size: 12px; font-weight: 500; background: none; border: 0; padding: 0; cursor: pointer; }
 .auth-msg { font-size: 12px; line-height: 18px; color: var(--text-2); padding: 10px 12px; border-radius: 8px; background: var(--raised); }
 .auth-err { font-size: 12px; line-height: 18px; color: var(--pill-neg-ink); padding: 10px 12px; border-radius: 8px; background: var(--pill-neg-bg); }

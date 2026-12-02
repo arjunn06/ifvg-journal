@@ -31,7 +31,12 @@
   --float: #212023;             /* popovers, tooltips, menus */
   --edge: #2d2d31;              /* hairline around floating surfaces */
   --control-hover: #4b4b50;
-  --on-text: #0b0b0d;           /* ink on anything filled with --text (primary buttons, checkmarks) */
+  --on-text: #0b0b0d;           /* ink on anything filled with --text (checkmarks, selected chips) */
+  /* Actions are blue. A filled action (primary button, +) takes --action with --on-action ink; a text or outlined action
+     (secondary button, link) takes --sig itself. --sig-inv is --sig as it has to be on an inverted surface (the landing's closing tile).
+     Destructive actions stay red. Both fills hold 4.5:1 with white ink, hover included. */
+  --action: #2a67bf; --action-hover: #3f76c5; --on-action: #ffffff;
+  --sig-inv: #2a68b8;
   --row-hover: #17161b;
   --raised-hover: #29282c;
   --danger-line: #4a2631;
@@ -89,6 +94,8 @@
   --edge: #dcdce2;
   --control-hover: #9fa1a9;
   --on-text: #ffffff;
+  --action: #2a68b8; --action-hover: #235a9f; --on-action: #ffffff;
+  --sig-inv: #4a8ad6;
   --row-hover: #f7f7f9;
   --raised-hover: #e0e0e5;
   --danger-line: #efb4bf;
@@ -147,14 +154,14 @@ body { font-family: var(--font); font-size: var(--fs-body); line-height: 20px; }
 .j-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* ---------- controls ---------- */
-.j-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--control-h); padding: 0 14px; border-radius: 999px; border: 1px solid var(--control); background: transparent; color: var(--text); font-weight: 500; font-size: var(--fs-body); cursor: pointer; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, transform 120ms var(--ease); }
-.j-btn:hover { background: var(--active); border-color: var(--control-hover); }
+.j-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--control-h); padding: 0 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--sig) 45%, transparent); background: transparent; color: var(--sig); font-weight: 500; font-size: var(--fs-body); cursor: pointer; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, transform 120ms var(--ease); }
+.j-btn:hover { background: var(--tint-sig); border-color: var(--sig); color: color-mix(in srgb, var(--sig) 80%, var(--text)); }
 .j-btn:active { transform: translateY(1px); }
 .j-btn svg { width: 15px; height: 15px; stroke-width: 1.75; }
-.j-btn.primary { background: var(--text); color: var(--on-text); border-color: var(--text); }
-.j-btn.primary:hover { background: color-mix(in srgb, var(--text) 89%, var(--on-text)); border-color: color-mix(in srgb, var(--text) 89%, var(--on-text)); }
-.j-btn.ghost { border-color: transparent; color: var(--text-2); }
-.j-btn.ghost:hover { background: var(--active); color: var(--text); }
+.j-btn.primary { background: var(--action); color: var(--on-action); border-color: var(--action); }
+.j-btn.primary:hover { background: var(--action-hover); border-color: var(--action-hover); }
+.j-btn.ghost { border-color: transparent; color: var(--sig); }
+.j-btn.ghost:hover { background: var(--tint-sig); border-color: transparent; color: color-mix(in srgb, var(--sig) 80%, var(--text)); }
 .j-btn.danger { color: var(--pill-neg-ink); border-color: var(--danger-line); }
 .j-btn.danger:hover { background: var(--pill-neg-bg); }
 .j-btn.sm { height: 28px; padding: 0 10px; }
@@ -220,8 +227,8 @@ body { font-family: var(--font); font-size: var(--fs-body); line-height: 20px; }
 .j-panel h2 { font-size: var(--fs-section); line-height: 24px; font-weight: 600; letter-spacing: -0.005em; }
 .j-panel .j-meta, .j-meta { color: var(--dim); font-size: var(--fs-small); }
 .j-section-title { margin: 8px 0 12px; font-size: 20px; line-height: 28px; font-weight: 400; color: var(--dim); }
-.j-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--text-2); font-size: var(--fs-small); font-weight: 500; cursor: pointer; }
-.j-link:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.j-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--sig); font-size: var(--fs-small); font-weight: 500; cursor: pointer; }
+.j-link:hover { color: color-mix(in srgb, var(--sig) 78%, var(--text)); text-decoration: underline; text-underline-offset: 3px; }
 .j-link svg { width: 12px; height: 12px; }
 .j-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--dim); font-size: 12px; }
 .j-legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
@@ -371,8 +378,8 @@ body { font-family: var(--font); font-size: var(--fs-body); line-height: 20px; }
 .j-pop-scroll .j-pop-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .j-pop button[aria-checked="true"]::after { content: ""; margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--sig); }
 /* The "+" in the top bar. A white circle (the one primary action); it turns to × while its menu is open. */
-.j-add { display: inline-grid; place-items: center; flex: none; width: var(--control-h); height: var(--control-h); padding: 0; border-radius: 50%; border: 1px solid var(--text); background: var(--text); color: var(--on-text); cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, transform 120ms var(--ease); }
-.j-add:hover { background: color-mix(in srgb, var(--text) 89%, var(--on-text)); border-color: color-mix(in srgb, var(--text) 89%, var(--on-text)); }
+.j-add { display: inline-grid; place-items: center; flex: none; width: var(--control-h); height: var(--control-h); padding: 0; border-radius: 50%; border: 1px solid var(--action); background: var(--action); color: var(--on-action); cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, transform 120ms var(--ease); }
+.j-add:hover { background: var(--action-hover); border-color: var(--action-hover); }
 .j-add:active { transform: scale(0.95); }
 .j-add svg { width: 17px; height: 17px; stroke-width: 2; transition: transform 200ms var(--ease); }
 .j-add[aria-expanded="true"] svg { transform: rotate(45deg); }

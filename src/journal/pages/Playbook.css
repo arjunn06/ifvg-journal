@@ -10,8 +10,9 @@
 .pb-detail > header h2 { min-width: 0; overflow-wrap: anywhere; }
 .pb-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pb-actions .j-btn.sm { height: 30px; }
-.pb-del { color: var(--pill-neg-ink); }
-.pb-del:hover { background: var(--pill-neg-bg); color: var(--pill-neg-ink); }
+/* destructive stays red: it has to out-rank .j-btn.ghost, which is blue */
+.j-btn.ghost.pb-del { color: var(--pill-neg-ink); }
+.j-btn.ghost.pb-del:hover { background: var(--pill-neg-bg); color: var(--pill-neg-ink); }
 .pb-back { padding: 10px 0; font-size: 13px; }
 .pb-back svg { width: 14px; height: 14px; }
 

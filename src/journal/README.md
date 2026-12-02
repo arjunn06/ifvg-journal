@@ -43,7 +43,12 @@ on its own. Quote the offer from `access/bluepill.ts`, never retype it. Everythi
 - **Selection = a 1px accent line as wide as its label** (rail item, tab, range option, selected table row, selected calendar day).
   Never a filled pill, never a coloured segmented control.
 - Colour is for data: results use `--positive` / `--negative` (P&L columns, calendar tint, bars), the equity line is `--sig`
-  (accent blue). Everything else is white or grey. Primary action = white pill (`j-btn primary`), one per screen.
+  (accent blue). Actions are blue too; everything else is white or grey.
+  - Filled action (`j-btn primary`, the `+`, landing and quick-log CTAs) = `--action` with `--on-action` ink, one primary per screen.
+  - Secondary button (`j-btn`, `.ghost`) and text link (`j-link`, `.lp-text`, `.auth-link`) = `--sig` text; a button also gets a `--sig` outline.
+    On the landing's inverted closing tile use `--sig-inv`.
+  - Destructive actions stay red (`j-btn danger`, `.pb-del`). Icon-only buttons, filter toggles, tabs and menu items stay grey: they are controls, not calls to act.
+  - Never put white ink on `--sig`: it is 3.6:1 on the dark theme. White ink goes on `--action`.
 - No gradients, glows, glass, emoji, icons in tinted squares, sparklines in KPIs, rainbow charts, zebra rows,
   icon-topped cards, "Welcome back". Icons are lucide outline, 16–18px, grey.
   The one gradient is `ui/TradeCover`: a trade or day with no chart gets its result set large on a faint green (profit) or red (loss) wash,

@@ -26,7 +26,7 @@
 
 /* auto suggestions and soft warnings */
 .tf-tag { display: inline-flex; align-items: center; height: 16px; padding: 0 6px; margin-right: 2px; border-radius: 999px; background: var(--raised); color: var(--text-2); font-size: 11px; font-weight: 500; line-height: 1; }
-.tf-auto .j-link { font-size: 12px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.tf-auto .j-link { font-size: 12px; color: var(--sig); text-decoration: underline; text-underline-offset: 3px; }
 .tf-warn, .tf-warn-line { color: var(--warning); }
 
 /* choices: radio buttons drawn as labels; the selection is a 1px accent line as wide as the label */
