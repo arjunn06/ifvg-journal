@@ -72,6 +72,46 @@
 
 .jl-chips { display: contents; }
 
+/* layout switch: two icons, the chosen one marked by an accent line as wide as the icon (same mark as the $ / % switch) */
+.jl-end { display: inline-flex; align-items: center; gap: 16px; }
+.jl-layout { display: inline-flex; align-items: center; }
+.jl-layout button { position: relative; display: inline-grid; place-items: center; height: 30px; padding: 0 7px; border: 0; background: none; color: var(--dim); cursor: pointer; transition: color 150ms ease; }
+.jl-layout button:hover, .jl-layout button[aria-pressed="true"] { color: var(--text); }
+.jl-layout button[aria-pressed="true"]::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: 2px; height: 1px; background: var(--sig); }
+.jl-layout svg { width: 16px; height: 16px; stroke-width: 1.75; }
+
+/* grid: one card per trade. Chart (or the result on a wash) on top, the scan-line below. */
+.jl-panel.is-grid { padding: 16px 16px 0; }
+.jg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 12px; list-style: none; margin: 0 0 16px; padding: 0; }
+.jg-card {
+  position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 10px;
+  background: var(--raised); box-shadow: 0 0 0 1px var(--line); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  transition: transform 160ms var(--ease), box-shadow 160ms ease;
+}
+.jg-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--control), 0 10px 22px -12px rgba(0, 0, 0, 0.55); }
+.jg-card[aria-current="true"] { box-shadow: 0 0 0 1px var(--sig); }
+.jg-card:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sig); }
+.jg-cover { --fig-size: clamp(22px, 2vw, 28px); position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; }
+.jg-cover .j-cover .fig { right: 12px; bottom: 12px; }
+.jg-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; }
+.jg-id { display: inline-flex; align-items: center; min-width: 0; }
+.jg-id b { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; }
+.jg-fig { display: none; position: absolute; left: 12px; bottom: 10px; z-index: 2; font: 500 13px var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+.jg-fig.pos { color: #7fe0b9; } .jg-fig.neg { color: #ff8da1; } .jg-fig.flat { color: #e6e6ea; }
+/* over a chart the text needs a scrim; with a broken image TradeCover falls back to the wash and these stay off */
+.jg-cover:has(.j-cover-img) .jg-fig { display: block; }
+.jg-cover:has(.j-cover-img)::before, .jg-cover:has(.j-cover-img)::after { content: ""; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; }
+.jg-cover:has(.j-cover-img)::before { top: 0; height: 56px; background: linear-gradient(to bottom, rgba(8, 8, 10, 0.7), transparent); }
+.jg-cover:has(.j-cover-img)::after { bottom: 0; height: 48px; background: linear-gradient(to top, rgba(8, 8, 10, 0.72), transparent); }
+.jg-cover:has(.j-cover-img) .jg-id b { color: #fff; }
+.jg-body { display: grid; gap: 3px; padding: 10px 12px 12px; }
+.jg-body .l1, .jg-body .l2 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.jg-setup { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
+.jg-body .l1 > :last-child { flex: none; font-size: 13px; }
+.jg-body .l2 { color: var(--dim); font-size: 12px; }
+.jg-body .l2 .j-trunc { max-width: none; min-width: 0; }
+.jg-mist { flex: none; }
+
 @media (max-width: 860px) {
   .jl-panel { padding: 0 16px; }
   /* search and period on their own lines; the selects and the toggle scroll sideways in one row */
@@ -85,7 +125,19 @@
   .jl-toggle[aria-pressed="true"]::after { bottom: 9px; }
   .j-filters .j-spacer { display: none; }
   .jl-clear { padding: 8px 4px; }
-  .j-filters .j-range { justify-content: space-between; }
-  .j-filters .j-range button { padding: 10px 0; }
+  .jl-end { display: flex; width: 100%; }
+  .jl-end .j-range { flex: 1; justify-content: space-between; }
+  .jl-end .j-range button { padding: 10px 0; }
+  .jl-layout button { height: 40px; }
+  .jl-layout button[aria-pressed="true"]::after { bottom: 7px; }
+  /* the grid is the one place the phone shows cards: two to a row, a little tighter */
+  .jl-panel.is-grid { padding: 14px 16px 0; }
+  .jg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .jg-cover { --fig-size: 22px; }
+  .jg-top { padding: 8px 10px; }
+  .jg-cover .j-cover .fig { right: 10px; bottom: 10px; }
+  .jg-fig { left: 10px; bottom: 8px; }
+  .jg-body { padding: 8px 10px 10px; }
+  .jg-body .l1 > :last-child { font-size: 12px; }
   .jl-foot { margin: 0 -16px; padding: 0 16px; height: 52px; }
 }

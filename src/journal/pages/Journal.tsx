@@ -1,15 +1,18 @@
 // Journal. The question this screen answers: "What did I trade, and which of those trades should I look at again?"
-// Biggest block: the table. Beside it (wide screens) the selected trade, so a review never leaves the list.
+// Biggest block: the trades, as a table or as a grid of cards (the switch sits by the period range; the choice is remembered).
+// Beside it (wide screens) the selected trade, so a review never leaves the list.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Plus, Search, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, LayoutGrid, List, Plus, Search, Upload } from 'lucide-react';
 import { useJournal } from '../JournalProvider';
 import { useQuickLog } from '../quicklog/QuickLog';
 import { PERIODS, rOf, type Period } from '../analytics';
 import { SESSIONS, sessionLabel, type Trade } from '../types';
-import { int, isoDate, price, shortDate, timeHM, qty } from '../format';
+import { int, isoDate, money, price, shortDate, timeHM, tone, qty } from '../format';
+import { useViewMode } from '../view';
 import { Empty, ErrorBlock, PageHeader, Panel, Pill, PnL, Range, Signed, Skel } from '../ui/kit';
+import { TradeCover } from '../ui/TradeCover';
 import TradeInspector, { InspectorEmpty } from '../ui/TradeInspector';
 import ImportTradesDialog from './ImportTradesDialog';
 import { RESULTS, byEntryDesc, mistakesFor, resultOf, type Result } from '../ui/tradeInfo';
@@ -18,6 +21,19 @@ import './journal-list.css';
 const PAGE = 50;
 type SortKey = 'when' | 'r' | 'pnl';
 type Sort = { key: SortKey; dir: 'asc' | 'desc' };
+
+// The table sorts from its column headers; the grid has none, so it gets a select over the same three keys.
+const SORTS: { value: string; label: string }[] = [
+  { value: 'when:desc', label: 'Newest first' }, { value: 'when:asc', label: 'Oldest first' },
+  { value: 'pnl:desc', label: 'Biggest win' }, { value: 'pnl:asc', label: 'Biggest loss' },
+  { value: 'r:desc', label: 'Highest R' }, { value: 'r:asc', label: 'Lowest R' },
+];
+
+type Layout = 'list' | 'grid';
+const LAYOUT_KEY = 'ifvg-journal-layout';
+function loadLayout(): Layout {
+  try { return localStorage.getItem(LAYOUT_KEY) === 'grid' ? 'grid' : 'list'; } catch { return 'list'; } // storage blocked: the table
+}
 
 const WINDOW_PHRASE: Record<Period, string> = {
   today: 'today', '7d': 'in the last 7 days', '30d': 'in the last 30 days', '90d': 'in the last 90 days', ytd: 'this year', all: 'across all time',
@@ -69,7 +85,15 @@ export default function Journal() {
   const [limit, setLimit] = useState(PAGE);
   const [picked, setPicked] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [layout, setLayoutState] = useState<Layout>(loadLayout);
+  const mode = useViewMode();
   const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const gridRef = useRef<HTMLUListElement>(null);
+
+  const setLayout = (next: Layout) => {
+    setLayoutState(next);
+    try { localStorage.setItem(LAYOUT_KEY, next); } catch { /* storage blocked: it just won't be remembered */ }
+  };
 
   const currency = scopeAccounts[0]?.currency ?? 'USD';
   const stratName = (id: string | null) => strategies.find((s) => s.id === id)?.name ?? '—';
@@ -147,6 +171,22 @@ export default function Journal() {
     requestAnimationFrame(() => bodyRef.current?.querySelector<HTMLElement>(`[data-id="${next.id}"]`)?.focus());
   };
 
+  // The grid wraps, so up/down step by however many cards fit in a row right now.
+  const moveInGrid = (e: React.KeyboardEvent, from: number) => {
+    const grid = gridRef.current;
+    const cols = grid ? Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length) : 1;
+    const last = shown.length - 1;
+    const to = e.key === 'ArrowRight' ? from + 1 : e.key === 'ArrowLeft' ? from - 1 : e.key === 'ArrowDown' ? from + cols
+      : e.key === 'ArrowUp' ? from - cols : e.key === 'Home' ? 0 : e.key === 'End' ? last : null;
+    if (to == null) return;
+    e.preventDefault();
+    const next = shown[Math.max(0, Math.min(last, to))];
+    if (!next) return;
+    setPicked(next.id);
+    requestAnimationFrame(() => grid?.querySelector<HTMLElement>(`[data-id="${next.id}"]`)?.focus());
+  };
+  const tabStop = shown.find((t) => t.id === selected?.id)?.id ?? shown[0]?.id;
+
   const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' }));
   const th = (k: SortKey, label: string, n?: boolean) => {
     const on = sort.key === k;
@@ -166,8 +206,8 @@ export default function Journal() {
     ? <button className="j-link" onClick={clear}>Clear filters</button>
     : period !== 'all' ? <button className="j-link" onClick={() => setPeriod('all')}>Show all time</button> : null;
 
-  const table = (
-    <Panel className="jl-panel">
+  const listBody = (
+    <>
       <div className="j-table-wrap jl-wrap j-table-m">
         <table className="jl-table">
           <thead>
@@ -235,15 +275,63 @@ export default function Journal() {
         })}
         {noRows && <div className="jl-empty"><Empty>{emptyMsg}</Empty>{emptyAction}</div>}
       </div>
+    </>
+  );
 
-      {!noRows && (
-        <div className="jl-foot">
-          <span className="j-meta j-num">1–{shown.length} of {rows.length}</span>
-          {rows.length > shown.length && (
-            <button className="j-link" onClick={() => setLimit((l) => l + PAGE)}>Show {Math.min(PAGE, rows.length - shown.length)} more</button>
-          )}
-        </div>
+  // One card per trade: the chart the trader attached (or the result set large on a wash), then what you'd scan for in a log.
+  const gridBody = noRows ? (
+    <div className="jl-empty"><Empty>{emptyMsg}</Empty>{emptyAction}</div>
+  ) : (
+    <ul className="jg-grid" role="list" aria-label="Trades" ref={gridRef}>
+      {shown.map((t, i) => {
+        const sel = split && selected?.id === t.id;
+        const n = mistakeCount.get(t.id) ?? 0;
+        const isOpen = t.status === 'open';
+        const result = isOpen ? null : t.pnl;
+        return (
+          <li key={t.id}>
+            <button className="jg-card" data-id={t.id} aria-current={sel ? 'true' : undefined} tabIndex={t.id === tabStop ? 0 : -1}
+              onClick={() => onRow(t)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); openTrade(t); } else moveInGrid(e, i); }}>
+              <span className="jg-cover">
+                <TradeCover image={t.screenshots?.[0]} pnl={result} currency={currency} alt={`Chart from your ${t.symbol} trade`} />
+                <span className="jg-top">
+                  <span className="jg-id"><span className={`j-side ${t.trade_type}`} title={t.trade_type}>{t.trade_type === 'long' ? 'L' : 'S'}</span><b>{t.symbol}</b></span>
+                  {isOpen && <Pill kind="warn">Open</Pill>}
+                </span>
+                {/* only seen over a chart: without one, TradeCover already sets the result large */}
+                {!isOpen && <span className={`jg-fig ${tone(result)}`}>{money(result, currency, { sign: true, decimals: 0, mode })}</span>}
+              </span>
+              <span className="jg-body">
+                <span className="l1">
+                  <span className="jg-setup">{stratName(t.strategy_id)}</span>
+                  {isOpen ? <span className="j-dim">in market</span> : <Signed v={rOf(t)} digits={2} suffix="R" />}
+                </span>
+                <span className="l2">
+                  <span className="j-trunc">{shortDate(t.entry_date)} {timeHM(t.entry_date)} · {sessionLabel(t.session)}</span>
+                  {n > 0 && <span className="jg-mist" title={mistakesFor(t, mistakes).map((m) => m.mistake_tag).join(', ')}>{plural(n, 'mistake')}</span>}
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  const foot = !noRows && (
+    <div className="jl-foot">
+      <span className="j-meta j-num">1–{shown.length} of {rows.length}</span>
+      {rows.length > shown.length && (
+        <button className="j-link" onClick={() => setLimit((l) => l + PAGE)}>Show {Math.min(PAGE, rows.length - shown.length)} more</button>
       )}
+    </div>
+  );
+
+  const table = (
+    <Panel className={`jl-panel ${layout === 'grid' ? 'is-grid' : ''}`}>
+      {layout === 'grid' ? gridBody : listBody}
+      {foot}
     </Panel>
   );
 
@@ -273,11 +361,23 @@ export default function Journal() {
           <option value="">All setups</option>
           {strategies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
+        {layout === 'grid' && (
+          <select className="j-select sm" aria-label="Sort trades" value={`${sort.key}:${sort.dir}`}
+            onChange={(e) => { const [key, dir] = e.target.value.split(':'); setSort({ key: key as SortKey, dir: dir as Sort['dir'] }); }}>
+            {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        )}
         <button className="jl-toggle" aria-pressed={flagged} onClick={() => setFlagged((v) => !v)}>Tagged with a mistake</button>
         {filtersOn && <button className="j-link jl-clear" onClick={clear}>Clear filters</button>}
         </div>
         <span className="j-spacer" />
-        <Range value={period} onChange={setPeriod} options={PERIODS} />
+        <span className="jl-end">
+          <Range value={period} onChange={setPeriod} options={PERIODS} />
+          <span className="jl-layout" role="group" aria-label="Layout">
+            <button aria-pressed={layout === 'list'} onClick={() => setLayout('list')} title="List view" aria-label="List view"><List /></button>
+            <button aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')} title="Grid view" aria-label="Grid view"><LayoutGrid /></button>
+          </span>
+        </span>
       </div>
 
       {split ? (
