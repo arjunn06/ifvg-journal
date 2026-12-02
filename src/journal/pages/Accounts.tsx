@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Copy, Plus } from 'lucide-react';
 import { useJournal } from '../JournalProvider';
 import { int, money } from '../format';
 import { ErrorBlock, Kpis, PageHeader, Panel, Skel, Tabs } from '../ui/kit';
@@ -11,6 +11,7 @@ import { currencyOf, mixedCurrency } from './accounts/bits';
 import { AccountDetail } from './accounts/Detail';
 import { AccountDialog } from './accounts/AccountDialog';
 import { Funding, fundingSummary } from './accounts/Funding';
+import { CopyTradesDialog } from './accounts/CopyTrades';
 import { AccountsList } from './accounts/List';
 import { accountRow, cashTotals, type AccountRow } from './accounts/model';
 import './Accounts.css';
@@ -36,6 +37,7 @@ export default function Accounts() {
   const J = useJournal();
   const [dialog, setDialog] = useState<'add' | 'edit' | null>(null);
   const [txOpen, setTxOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
   const [demoNote, setDemoNote] = useState(false);
 
   // Active is the default and keeps a bare /accounts URL.
@@ -112,7 +114,10 @@ export default function Accounts() {
 
   const action = empty ? null : showFunding
     ? (J.transactions.length ? <button className="j-btn primary" onClick={() => setTxOpen(true)}><Plus /> Add transaction</button> : null)
-    : <button className="j-btn primary" onClick={() => setDialog('add')}><Plus /> Add account</button>;
+    : <>
+        <button className="j-btn" onClick={() => setCopyOpen(true)}><Copy /> <span className="lbl">Copy trades</span></button>
+        <button className="j-btn primary" onClick={() => setDialog('add')}><Plus /> Add account</button>
+      </>;
 
   return (
     <div className="ac-page">
@@ -160,6 +165,7 @@ export default function Accounts() {
         </>
       )}
 
+      <CopyTradesDialog open={copyOpen} onClose={() => setCopyOpen(false)} />
       <AccountDialog open={dialog === 'add'} onClose={() => setDialog(null)} onSaved={(newId) => { setDialog(null); nav(`/accounts/${newId}`); }} onDemo={onDemo} />
     </div>
   );

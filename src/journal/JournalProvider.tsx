@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { buildDemo } from './demo';
 import { inPeriod, type Period } from './analytics';
 import { setPercentBase, useStoredViewMode, type ViewMode } from './view';
+import { copiesOf, listSetups } from './pages/accounts/copy';
 import type { Account, JournalData, Trade, TradeMistake } from './types';
 
 const DEMO_KEY = 'ifvg-demo';
@@ -180,14 +181,16 @@ export function JournalProvider({ children }: { children: ReactNode }) {
 
     if (isDemo) {
       const id = trade.id ?? `tr-${Date.now()}`;
+      const copies = copiesOf(trade, (await listSetups({ isDemo, userId })).setups, data.accounts);
       setDemo((d) => {
         if (!d) return d;
         const row = { ...(d.trades.find((t) => t.id === id) ?? ({} as Trade)), ...trade, id, user_id: 'demo', created_at: new Date().toISOString() } as Trade;
+        const made = copies.map((c, i) => ({ ...c, id: `${id}-copy${i}`, user_id: 'demo', created_at: row.created_at } as Trade));
         return {
           ...d,
-          trades: [row, ...d.trades.filter((t) => t.id !== id)].sort((a, b) => +new Date(b.entry_date) - +new Date(a.entry_date)),
-          tradeConfluence: extras?.confluence ? [...d.tradeConfluence.filter((c) => c.trade_id !== id), ...confluenceRows(id)] : d.tradeConfluence,
-          mistakes: extras?.mistakes ? [...d.mistakes.filter((m) => m.trade_id !== id), ...mistakeRows(id).map((m, i) => ({ ...m, id: `mk-${Date.now()}-${i}` }))] : d.mistakes,
+          trades: [row, ...made, ...d.trades.filter((t) => t.id !== id)].sort((a, b) => +new Date(b.entry_date) - +new Date(a.entry_date)),
+          tradeConfluence: extras?.confluence ? [...d.tradeConfluence.filter((c) => c.trade_id !== id), ...confluenceRows(id), ...made.flatMap((m) => confluenceRows(m.id))] : d.tradeConfluence,
+          mistakes: extras?.mistakes ? [...d.mistakes.filter((m) => m.trade_id !== id), ...[id, ...made.map((m) => m.id)].flatMap((tid) => mistakeRows(tid)).map((m, i) => ({ ...m, id: `mk-${Date.now()}-${i}` }))] : d.mistakes,
         };
       });
       return id;
@@ -215,9 +218,23 @@ export function JournalProvider({ children }: { children: ReactNode }) {
       const rows = mistakeRows(id!).map((m) => ({ ...m, user_id: userId }));
       if (rows.length) { const { error } = await supabase.from('trade_mistakes').insert(rows as never); if (error) throw new Error(error.message); }
     }
+    // A new trade on a leader account is copied onto its followers. The trade above is already saved, so a failure
+    // here is logged rather than thrown: failing the form would invite a retry that logs the leader trade twice.
+    try {
+      const copies = copiesOf(trade, (await listSetups({ isDemo, userId })).setups, data.accounts);
+      if (copies.length) {
+        const { data: made, error } = await supabase.from('trades').insert(copies.map((c) => ({ ...c, user_id: userId })) as never).select('id');
+        if (error) throw new Error(error.message);
+        const ids = ((made ?? []) as { id: string }[]).map((m) => m.id);
+        const conf = ids.flatMap((tid) => confluenceRows(tid));
+        if (extras?.confluence && conf.length) await supabase.from('trade_confluence').insert(conf as never);
+        const mist = ids.flatMap((tid) => mistakeRows(tid).map((m) => ({ ...m, user_id: userId })));
+        if (extras?.mistakes && mist.length) await supabase.from('trade_mistakes').insert(mist as never);
+      }
+    } catch (e) { console.error('Copying the trade to follower accounts failed', e); }
     await refresh();
     return id!;
-  }, [isDemo, userId, refresh]);
+  }, [isDemo, userId, refresh, data.accounts]);
 
   const deleteTrade = useCallback(async (id: string) => {
     if (isDemo) {

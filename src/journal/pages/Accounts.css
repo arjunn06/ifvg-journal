@@ -66,6 +66,30 @@
 .ac-nrow { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ac-nrow .j-pill { height: 18px; padding: 0 7px; font-size: 10px; }
 
+/* copy trades dialog */
+.ac-cp-note { color: var(--dim); font-size: 12px; max-width: 72ch; }
+.ac-form .j-err { color: var(--pill-neg-ink); font-size: 12px; }
+.ac-cp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ac-cp-links { display: inline-flex; gap: 14px; font-size: 12px; }
+.ac-cp-list { display: grid; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.ac-cp-row, .ac-cp-card { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--rule); }
+.ac-cp-row:first-child, .ac-cp-card:first-child { border-top: 0; }
+.ac-cp-row.on { background: var(--active); }
+.ac-cp-row .ac-pick { flex: 1; min-width: 0; padding: 4px 0; color: var(--text); }
+.ac-cp-name { display: grid; min-width: 0; line-height: 16px; }
+.ac-cp-name .j-sub { font-size: 11px; color: var(--dim); }
+.ac-cp-mult { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.ac-cp-x { color: var(--dim); }
+.ac-cp-mult .j-input.sm { width: 72px; text-align: right; }
+.ac-cp-mult .j-input.bad { border-color: var(--negative); }
+.ac-cp-card { padding: 12px 12px 12px 14px; }
+.ac-cp-card.off .ac-cp-main { opacity: 0.55; }
+.ac-cp-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.ac-cp-flow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--text-2); font-size: 12px; }
+.ac-cp-flow svg { width: 14px; height: 14px; color: var(--dim); }
+.ac-cp-flow .j-avatar { margin-right: 2px; }
+.ac-cp-on { display: inline-flex; padding: 0 4px; }
+
 /* funding table */
 .ac-desc { max-width: 38ch; overflow: hidden; text-overflow: ellipsis; }
 .ac-page td.ac-act, .ac-page th.ac-act { width: 44px; padding: 0 0 0 4px; text-align: right; }
