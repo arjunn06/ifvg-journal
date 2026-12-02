@@ -30,8 +30,8 @@ export function landingData(): LandingData {
   const t = new Date();
   const end = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 23, 59, 0);
   const data = buildDemo(end);
-  // The paper account is left out: the page shows the two accounts a trader would put real money on.
-  const live = new Set(data.accounts.filter((a) => a.account_type !== 'paper').map((a) => a.id));
+  // The paper account and the retired one are left out: the page shows the two accounts a trader would put real money on.
+  const live = new Set(data.accounts.filter((a) => a.account_type !== 'paper' && a.is_active).map((a) => a.id));
   const trades = data.trades.filter((x) => live.has(x.trading_account_id));
   const closed = trades.filter(A.isClosed);
   const evalAccount = data.accounts.find((a) => a.is_prop_firm) ?? data.accounts[0];

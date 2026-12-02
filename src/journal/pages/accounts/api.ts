@@ -74,6 +74,22 @@ export async function removeAccount(ctx: { isDemo: boolean }, id: string) {
   if (error) throw new Error(error.message);
 }
 
+/** One request for many accounts: either every id changes or none does. */
+export async function setAccountsActive(ctx: { isDemo: boolean }, ids: string[], active: boolean) {
+  if (ctx.isDemo) throw new DemoReadOnly();
+  if (!ids.length) return;
+  const { error } = await supabase.from('trading_accounts').update({ is_active: active } as never).in('id', ids);
+  if (error) throw new Error(error.message);
+}
+
+/** Deletes the accounts, and with them their trades and funding entries (the database cascades). */
+export async function removeAccounts(ctx: { isDemo: boolean }, ids: string[]) {
+  if (ctx.isDemo) throw new DemoReadOnly();
+  if (!ids.length) return;
+  const { error } = await supabase.from('trading_accounts').delete().in('id', ids);
+  if (error) throw new Error(error.message);
+}
+
 export interface TxForm { account: string; type: string; amount: string; date: string; description: string }
 
 export async function writeTransaction(ctx: { isDemo: boolean; userId: string | null }, f: TxForm) {

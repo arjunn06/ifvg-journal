@@ -121,6 +121,13 @@ export function buildDemo(now = new Date()): JournalData {
       max_loss_limit: null, daily_loss_limit: null, minimum_trading_days: null, trailing_drawdown_enabled: null,
       equity_goal: null, start_date: daysAgo(40).toISOString(), created_at: daysAgo(40).toISOString(),
     },
+    // Retired: kept for its history, hidden from the switcher and from totals. Gives the Inactive tab something to show.
+    {
+      id: 'acc-old', name: 'Apex 25K evaluation (retired)', account_type: 'live', broker: 'Apex Trader Funding',
+      initial_balance: 25000, currency: 'USD', is_active: false, is_prop_firm: true, profit_target: 1500,
+      max_loss_limit: 1500, daily_loss_limit: null, minimum_trading_days: 5, trailing_drawdown_enabled: true,
+      equity_goal: null, start_date: daysAgo(120).toISOString(), created_at: daysAgo(120).toISOString(),
+    },
   ];
 
   const strategies: Strategy[] = [

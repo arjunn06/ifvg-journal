@@ -22,13 +22,49 @@
 .ac-track.warn i { background: var(--warning); }
 .ac-track.neg i { background: var(--negative); }
 /* names, notes and pills are words, not figures: the table's mono face is for numbers only */
-.ac-page td.id, .ac-page td.mut, .ac-page td .j-pill, .ac-page .ac-prog .j-dim, .ac-page .ac-status, .ac-page td.ac-cell { font-family: var(--font); }
+.ac-page td.id, .ac-page td.mut, .ac-page td .j-pill, .ac-page .ac-prog .j-dim, .ac-page td.ac-cell { font-family: var(--font); }
 .ac-page .ac-prog .j-num { font-family: var(--mono); }
 
-.ac-status { display: inline-flex; align-items: center; gap: 8px; color: var(--dim); }
-.ac-status .j-dot { width: 6px; height: 6px; }
-.ac-status.on { color: var(--text-2); }
-.ac-status.on .j-dot { color: var(--positive); }
+/* list: toolbar, bulk bar, selection */
+.ac-toolbar .j-select.sm { width: auto; }
+.ac-search { position: relative; display: inline-flex; align-items: center; }
+.ac-search svg { position: absolute; left: 11px; width: 14px; height: 14px; color: var(--dim); pointer-events: none; }
+.ac-search .j-input.sm { width: 240px; padding-left: 32px; }
+.ac-search input::-webkit-search-cancel-button { appearance: none; }
+.ac-note { margin: 0 0 14px; max-width: 72ch; }
+.ac-flash { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 8px 14px; border-radius: 8px; background: var(--raised); color: var(--text-2); font-size: 12px; }
+.ac-flash .j-link { margin-left: auto; }
+.ac-toolbar, .ac-bulk { min-height: 36px; }
+.ac-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding: 0 12px 0 14px; border-radius: 8px; background: var(--active); box-shadow: inset 2px 0 0 var(--sig); }
+.ac-bulk .n { margin-right: 6px; color: var(--text-2); font-size: 13px; }
+.ac-bulk .n b { color: var(--text); font-weight: 600; }
+.ac-bulk .j-spacer { flex: 1; }
+.ac-empty { display: grid; justify-items: center; gap: 12px; padding: 20px 0 28px; }
+.ac-empty .j-empty { border: 0; min-height: 0; padding: 0; width: auto; }
+
+/* the checkbox: .j-check's box, plus a dash for "some" */
+.ac-pick { gap: 8px; }
+.ac-pick input:indeterminate { background: var(--text); border-color: var(--text); }
+.ac-pick input:indeterminate::after { content: ""; width: 8px; height: 2px; background: var(--on-text); }
+.ac-pick input:focus-visible { outline: 2px solid var(--sig); outline-offset: 2px; }
+.ac-table th.ac-sel, .ac-table td.ac-sel { width: 44px; padding: 0 0 0 4px; }
+.ac-table th.ac-sel .ac-pick { padding: 11px 12px; }
+.ac-table td.ac-sel .ac-pick { padding: 16px 12px; }
+
+/* sortable headers: the whole header is the button */
+.ac-table th.j-sort { padding: 0; }
+.ac-table th.j-sort button { display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ac-table th.j-sort button svg { width: 12px; height: 12px; stroke-width: 1.75; }
+.ac-table th.j-sort[aria-sort="none"] button:hover { color: var(--text); }
+.ac-table th:not(.j-sort):not(.ac-sel) { padding: 0 12px; }
+
+/* a picked row reads as selected without hiding hover */
+.ac-table tbody tr.j-click.is-picked td, .ac-table tbody tr.j-click.is-picked:hover td { background: var(--active); }
+.ac-table tbody tr.j-click.is-picked td:first-child { box-shadow: inset 2px 0 0 var(--sig); }
+
+/* name, with the one status that is worth a flag */
+.ac-nrow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ac-nrow .j-pill { height: 18px; padding: 0 7px; font-size: 10px; }
 
 /* funding table */
 .ac-desc { max-width: 38ch; overflow: hidden; text-overflow: ellipsis; }
@@ -73,12 +109,25 @@ button.ac-mrow { cursor: pointer; }
 .ac-mrow .ac-mprog { grid-column: 2 / -1; }
 .ac-mrow .ac-prog { padding: 0; }
 .ac-mrow .j-icon-btn { width: 40px; height: 40px; margin-right: -8px; }
+/* phone: a checkbox beside each row, and a select-all above the first */
+.ac-msel { display: flex; align-items: center; border-top: 1px solid var(--rule); }
+.ac-msel .ac-pick { flex: none; padding: 16px 10px 16px 4px; }
+.ac-msel .ac-mrow { flex: 1; min-width: 0; padding-left: 0; border-top: 0; }
+.ac-msel.is-picked { background: var(--active); }
+.ac-page .j-list-m > .ac-pick { padding: 10px 4px 12px; color: var(--dim); font-size: 12px; }
 
 @media (max-width: 860px) {
   .ac-fields { grid-template-columns: minmax(0, 1fr); }
   .ac-filter { display: grid; gap: 4px; flex: 1 1 140px; }
   .ac-filter .j-select.sm { width: 100%; }
   .ac-page .j-filters { align-items: end; }
+  .ac-search { flex: 1 1 100%; }
+  .ac-search .j-input.sm { width: 100%; }
+  .ac-toolbar .j-select.sm { flex: 1 1 120px; }
+  .ac-toolbar .ac-filter { flex: 1 1 100%; }
+  .ac-toolbar .j-spacer { display: none; }
+  .ac-bulk { padding-block: 8px; }
+  .ac-bulk .ac-all { display: none; } /* the list's own select-all row sits right below */
 }
 
 /* a long form keeps its actions in reach */
