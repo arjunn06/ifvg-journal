@@ -13,6 +13,7 @@ import { JournalProvider, isDemoMode } from '@/journal/JournalProvider';
 import { Shell } from '@/journal/ui/Shell';
 import { OnboardingGate } from '@/journal/onboarding/OnboardingGate';
 import { PremiumGate } from '@/journal/access/PremiumGate';
+import { AppSkeleton, SiteSkeleton } from '@/journal/ui/Skeletons';
 
 const Landing = lazy(() => import('@/journal/pages/Landing'));
 const Auth = lazy(() => import('@/journal/pages/AuthPage'));
@@ -41,8 +42,6 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } });
 
-const Splash = () => <div className="j-app" style={{ display: 'grid', placeItems: 'center' }}><span className="j-meta">Loading…</span></div>;
-
 /**
  * Everything behind sign-in, and the whole of it is for members: the journal comes with the Blue Pill, so a
  * signed-in account without a membership gets the no-access screen (PremiumGate) instead of the app. Past that,
@@ -53,12 +52,13 @@ const Splash = () => <div className="j-app" style={{ display: 'grid', placeItems
 function RequireAuth() {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
-  if (isDemoMode()) return <JournalProvider><OnboardingGate fallback={<Splash />} /></JournalProvider>;
-  if (loading) return <Splash />;
+  // While sign-in, membership and onboarding resolve, show the shell's outline rather than a line of text.
+  if (isDemoMode()) return <JournalProvider><OnboardingGate fallback={<AppSkeleton />} /></JournalProvider>;
+  if (loading) return <AppSkeleton />;
   if (!user) return <Navigate to="/auth" replace state={{ from: pathname }} />;
   return (
-    <PremiumGate fallback={<Splash />}>
-      <JournalProvider><OnboardingGate fallback={<Splash />} /></JournalProvider>
+    <PremiumGate fallback={<AppSkeleton />}>
+      <JournalProvider><OnboardingGate fallback={<AppSkeleton />} /></JournalProvider>
     </PremiumGate>
   );
 }
@@ -73,7 +73,7 @@ const App = () => (
             <Sonner />
             <AnalyticsTracker />
             <BrowserRouter>
-              <Suspense fallback={<Splash />}>
+              <Suspense fallback={<SiteSkeleton />}>
                 <Routes>
                   <Route path="/" element={<Landing />} />
                   <Route path="/auth" element={<Auth />} />

@@ -349,7 +349,11 @@ body { font-family: var(--font); font-size: var(--fs-body); line-height: 20px; }
 
 /* ---------- states ---------- */
 .j-empty { display: grid; place-items: center; min-height: 64px; padding: 14px; border: 1px dashed var(--control); border-radius: 8px; color: var(--dim); text-align: center; grid-column: 1 / -1; width: 100%; }
-.j-skel { background: var(--raised); border-radius: 4px; display: inline-block; }
+/* a wash of the text colour, not --raised: that sits at 1.1:1 on the ground and disappears mid-pulse; this reads on the ground, on a panel and in both themes */
+.j-skel { background: color-mix(in srgb, var(--text) 11%, transparent); border-radius: 4px; display: inline-block; }
+/* a slow fade, not a sweep: no gradient (see the look rules in README), and none at all when motion is reduced */
+@keyframes j-pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: no-preference) { .j-skel { animation: j-pulse 1.6s ease-in-out infinite; } }
 .j-error { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 8px; background: var(--pill-neg-bg); color: var(--pill-neg-ink); margin-bottom: var(--gap); }
 .j-notice { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 8px; background: var(--pill-warn-bg); color: var(--pill-warn-ink); font-size: 12px; margin-bottom: var(--gap); }
 .j-notice .j-link { color: inherit; margin-left: auto; text-decoration: underline; }

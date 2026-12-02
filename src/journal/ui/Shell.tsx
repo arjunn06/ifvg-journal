@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, CalendarCheck, CalendarDays, ChartNoAxesColumn, ChevronDown, Crosshair, EyeOff, LayoutGrid, LogOut, NotebookPen, Plus, Search, Wallet, MoreHorizontal, Sparkles, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -12,6 +12,7 @@ import { Avatar, Mark, hueFor, usePopover } from './kit';
 import { THEMES } from './ThemeToggle';
 import { QuickLogProvider, useQuickLog } from '../quicklog/QuickLog';
 import { AccountDialog } from '../pages/accounts/AccountDialog';
+import { PageSkeleton } from './Skeletons';
 
 const NAV = [
   { to: '/dashboard', label: 'Overview', icon: LayoutGrid, match: ['/dashboard'] },
@@ -266,7 +267,8 @@ function ShellInner() {
               </span>
             </div>
           )}
-          <Outlet />
+          {/* pages load as separate chunks: keep the rail and top bar up and put the outline where the page will be */}
+          <Suspense fallback={<PageSkeleton />}><Outlet /></Suspense>
         </main>
       </div>
 

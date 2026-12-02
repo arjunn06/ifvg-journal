@@ -1,0 +1,31 @@
+/* Loading skeletons (Skeletons.tsx). They borrow the real shell's classes (.j-app, .j-rail, .j-topbar, .j-canvas, .j-title-row,
+   .j-panel) so every edge lines up with the screen that replaces them; the sp- rules below only fill in what those do not cover. */
+
+.sp-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sp-grow { flex: 1; }
+
+/* a page */
+.sp-page { position: relative; min-width: 0; }
+.sp-title { display: flex; align-items: center; height: 32px; }   /* the h1's line box */
+.sp-sub { display: flex; align-items: center; height: 20px; margin-top: 4px; }
+.sp-head { display: flex; align-items: center; min-height: 24px; margin-bottom: 14px; }
+.sp-row { display: flex; align-items: center; gap: 24px; height: 48px; border-top: 1px solid var(--rule); }
+
+/* the shell around it */
+.sp-rail { display: flex; flex-direction: column; width: 100%; gap: 2px; }
+.sp-nav { display: grid; place-items: center; height: 40px; width: 100%; }
+.sp-search { display: inline-flex; width: 320px; max-width: 36vw; }
+.sp-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
+
+/* a page outside the shell */
+.sp-site { position: relative; min-height: 100svh; background: var(--ground); color: var(--text); }
+.sp-site-bar { display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 var(--pad); }
+.sp-site-links { display: inline-flex; gap: 24px; }
+.sp-site-body { display: grid; justify-items: start; gap: 16px; max-width: 1120px; margin: 0 auto; padding: 72px var(--pad); }
+
+@media (max-width: 860px) {
+  .sp-search { display: none; }
+  .sp-site-links { display: none; }
+  .sp-site-body { padding-top: 40px; }
+  .sp-row { gap: 16px; }
+}

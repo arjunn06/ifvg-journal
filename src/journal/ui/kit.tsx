@@ -122,8 +122,8 @@ export function Avatar({ name, hue }: { name: string; hue: number }) {
 
 export function Empty({ children }: { children: ReactNode }) { return <div className="j-empty">{children}</div>; }
 
-export function Skel({ w = 80, h = 14 }: { w?: number | string; h?: number }) {
-  return <span className="j-skel" style={{ width: w, height: h }} aria-hidden="true" />;
+export function Skel({ w = 80, h = 14, r }: { w?: number | string; h?: number; r?: number | string }) {
+  return <span className="j-skel" style={{ width: w, height: h, borderRadius: r }} aria-hidden="true" />;
 }
 
 export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: () => void }) {
