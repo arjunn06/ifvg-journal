@@ -39,21 +39,23 @@ function ScopeSwitcher() {
         <ChevronDown />
       </button>
       {open && (
-        <div className="j-pop" style={{ top: 36, left: 0, minWidth: 300 }} role="listbox">
+        <div className="j-pop j-pop-scroll" style={{ top: 36, left: 0, minWidth: 300 }} role="listbox">
           <div className="j-grp">Scope</div>
           <button role="option" aria-checked={scope === 'all'} onClick={() => { setScope('all'); setOpen(false); }}>
             <Avatar name="All" hue={220} /> <span style={{ flex: 1 }}>All active accounts</span>
           </button>
           <div className="j-sep" />
-          {accounts.map((a, i) => (
-            <button key={a.id} role="option" aria-checked={scope === a.id} onClick={() => { setScope(a.id); setOpen(false); }} style={{ opacity: a.is_active ? 1 : 0.55 }}>
-              <Avatar name={a.name} hue={hueFor(i)} />
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
-                <span className="j-meta">{a.is_prop_firm ? 'Prop' : a.account_type === 'paper' ? 'Paper' : 'Live'} · {money(accountEquity(a, trades, transactions), a.currency, { decimals: 0, base: a.initial_balance })}</span>
-              </span>
-            </button>
-          ))}
+          <div className="j-pop-list">
+            {accounts.map((a, i) => (
+              <button key={a.id} role="option" aria-checked={scope === a.id} onClick={() => { setScope(a.id); setOpen(false); }} style={{ opacity: a.is_active ? 1 : 0.55 }}>
+                <Avatar name={a.name} hue={hueFor(i)} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
+                  <span className="j-meta">{a.is_prop_firm ? 'Prop' : a.account_type === 'paper' ? 'Paper' : 'Live'} · {money(accountEquity(a, trades, transactions), a.currency, { decimals: 0, base: a.initial_balance })}</span>
+                </span>
+              </button>
+            ))}
+          </div>
           <div className="j-sep" />
           <button onClick={() => { setOpen(false); setAdding(true); }}><Plus size={15} /> Add account</button>
         </div>

@@ -361,6 +361,10 @@ body { font-family: var(--font); font-size: var(--fs-body); line-height: 20px; }
 .j-pop button:hover, .j-pop a:hover, .j-pop [aria-selected="true"] { background: var(--active); color: var(--text); }
 .j-pop .j-grp { padding: 8px 10px 4px; font-size: 11px; color: var(--dim); }
 .j-pop .j-sep { height: 1px; margin: 4px 0; background: var(--line); }
+/* Long account list: header, "All" and "Add account" stay pinned; only the list scrolls. */
+.j-pop-scroll { display: flex; flex-direction: column; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); }
+.j-pop-scroll > * { flex-shrink: 0; }
+.j-pop-scroll .j-pop-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .j-pop button[aria-checked="true"]::after { content: ""; margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--sig); }
 /* The "+" in the top bar. A white circle (the one primary action); it turns to × while its menu is open. */
 .j-add { display: inline-grid; place-items: center; flex: none; width: var(--control-h); height: var(--control-h); padding: 0; border-radius: 50%; border: 1px solid var(--text); background: var(--text); color: var(--on-text); cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, transform 120ms var(--ease); }
