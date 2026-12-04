@@ -8,7 +8,7 @@ import { ArrowUpRight, Check, Minus, Pencil, Trash2 } from 'lucide-react';
 import { useJournal } from '../JournalProvider';
 import { duration, isoDate, money, price, rMult, timeHM, qty } from '../format';
 import { rOf } from '../analytics';
-import { sessionLabel, type Trade } from '../types';
+import { reasonLabel, sessionLabel, type Trade } from '../types';
 import { ConfirmDialog, Dialog, Empty, Panel, Pill, PnL, Signed } from './kit';
 import { TradeLadder as RLadder } from './TradeLadder';
 import { checklistFor, mistakesFor, resultKind, resultLabel, resultOf, sideWord } from './tradeInfo';
@@ -74,6 +74,7 @@ function Setup({ trade, f }: { trade: Trade; f: Facts }) {
       <dt>Session</dt><dd>{sessionLabel(trade.session)}</dd>
       <dt>Confluence</dt><dd className="j-num">{f.checklist.score != null ? `${f.checklist.score}%` : '—'}</dd>
       <dt>Emotion</dt><dd>{cap(trade.emotions)}</dd>
+      <dt>Taken because</dt><dd>{reasonLabel(trade.entry_reason)}</dd>
     </dl>
   );
 }

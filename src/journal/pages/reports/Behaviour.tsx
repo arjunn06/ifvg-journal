@@ -4,7 +4,7 @@ import * as A from '../../analytics';
 import type { ConfluenceItem, Trade, TradeConfluence, TradeMistake } from '../../types';
 import { Empty, Panel, PnL, Signed } from '../../ui/kit';
 import { BreakdownTable, SmallSample, Note, winPct } from './shared';
-import { MIN_N, afterResult, cleanFlagged, emotionRows, itemStats, mistakeLines, tierRows, EDGE_R, type ItemRow, type Verdict } from './stats';
+import { MIN_N, afterResult, cleanFlagged, emotionRows, itemStats, mistakeLines, reasonRows, reasonSplit, tierRows, EDGE_R, type ItemRow, type Verdict } from './stats';
 
 const VERDICT: Record<Verdict, string> = { earns: 'Earns its place', none: 'No clear edge', worse: 'Did better without', few: 'Too few to judge' };
 
@@ -80,6 +80,8 @@ export function Behaviour({ trades, s, currency, mistakes, items, links, periodL
   const cf = useMemo(() => cleanFlagged(trades, mistakes), [trades, mistakes]);
   const ml = useMemo(() => mistakeLines(trades, mistakes), [trades, mistakes]);
   const emo = useMemo(() => emotionRows(trades), [trades]);
+  const reasons = useMemo(() => reasonRows(trades), [trades]);
+  const split = useMemo(() => reasonSplit(trades), [trades]);
   const tiers = useMemo(() => tierRows(trades), [trades]);
   const after = useMemo(() => afterResult(trades), [trades]);
   const itemRows = useMemo(() => itemStats(trades, items, links), [trades, items, links]);
@@ -185,6 +187,22 @@ export function Behaviour({ trades, s, currency, mistakes, items, links, periodL
               )}
             </>
           ) : <Empty>Score trades against your checklist to see this.</Empty>}
+        </Panel>
+      </div>
+
+      <div className="j-grid">
+        <Panel className="j-span-12" title="Why you took the trade" meta={sample(s.count)}>
+          {reasons.some((r) => r.count) ? (
+            <>
+              <BreakdownTable label="Result by reason for taking the trade" idHeader="I took the trade because…" rows={reasons} total={s} currency={currency} extra />
+              {split.setup.count > 0 && split.other.count > 0 && (
+                <Note>
+                  Because the setup formed: {sample(split.setup.count)}, {winPct(split.setup.winRate)} won, {money(split.setup.net, currency, { sign: true })} net.
+                  For any other reason: {sample(split.other.count)}, {winPct(split.other.winRate)} won, {money(split.other.net, currency, { sign: true })} net.
+                </Note>
+              )}
+            </>
+          ) : <Empty>Say why you took a trade in the quick log to see this.</Empty>}
         </Panel>
       </div>
 

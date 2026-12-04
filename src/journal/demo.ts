@@ -243,6 +243,9 @@ export function buildDemo(now = new Date()): JournalData {
           notes: pick(pnl > 0 ? NOTES.win : pnl < 0 ? NOTES.loss : NOTES.flat),
           emotions: pnl > 0 ? pick(EMO_WIN) : pnl < 0 ? pick(EMO_LOSS) : 'calm',
           screenshots: n % 4 === 0 ? [chartShot(n, pnl)] : null, confluence_score: score, created_at: exit.toISOString(),
+          // worked out from the trade itself (no new random draws, so the rest of the sample data stays as it was);
+          // every sixth has no answer, like a trade logged in full
+          entry_reason: n % 6 === 0 ? null : tilt || uniqueTags.includes('Revenge trade') ? 'recover' : score >= 75 ? 'setup' : n % 2 ? 'impatient' : 'target',
         });
         for (const tag of uniqueTags) {
           mistakes.push({ id: `mk-${mistakes.length + 1}`, trade_id: id, mistake_tag: tag, description: null, severity: tag === 'Oversized' || tag === 'Revenge trade' ? 'high' : 'medium' });

@@ -1,8 +1,9 @@
-// Quick log: pure helpers. A quick log records what a trader can answer in a few taps (pair, side, result,
-// state of mind, what cost the loss) and leaves prices and size empty (NULL in the database, shown as a dash).
+// Quick log: pure helpers. A quick log records what a trader can answer in a few taps (pair, side, when it was
+// taken, why, result, state of mind, what cost the loss) and leaves prices and size empty (NULL in the database, shown as a dash).
 
-import type { SessionKey, Trade, TradeMistake } from '../types';
+import type { EntryReason, SessionKey, Trade, TradeMistake } from '../types';
 import { isClosed, pnlOf } from '../analytics';
+import { isoDate, timeHM } from '../format';
 
 export interface Mood { label: string; emoji: string; emotion: string; hue: number }
 
@@ -19,6 +20,33 @@ export const MOODS: Mood[] = [
 export const moodAt = (v: number) => MOODS[Math.min(MOODS.length - 1, Math.floor((v / 100) * MOODS.length))];
 
 export type Result = 'win' | 'loss' | 'flat';
+
+export const REASON_EMOJI: Record<EntryReason, string> = { setup: '✅', target: '💰', recover: '🔁', impatient: '⏳' };
+
+// "When did you take this trade?" Quick answers are offsets from now; the date and time fields take anything else.
+export type WhenKey = 'now' | '30' | '60' | '120' | 'yesterday' | 'custom';
+export const WHEN_CHIPS: { key: Exclude<WhenKey, 'custom'>; label: string; minutes: number }[] = [
+  { key: 'now', label: 'Just now', minutes: 0 },
+  { key: '30', label: '30 min ago', minutes: 30 },
+  { key: '60', label: '1 hour ago', minutes: 60 },
+  { key: '120', label: '2 hours ago', minutes: 120 },
+  { key: 'yesterday', label: 'Yesterday', minutes: 24 * 60 },
+];
+export const minutesAgo = (m: number, from = new Date()) => new Date(from.getTime() - m * 60000);
+
+/** Value for <input type="date"> / <input type="time">, in local time. */
+export const dateValue = (d: Date) => isoDate(d);
+export const timeValue = (d: Date) => timeHM(d);
+/** A date field and a time field back into a moment; null while either is empty or invalid. */
+export function momentOf(date: string, time: string): Date | null {
+  if (!date || !time) return null;
+  const d = new Date(`${date}T${time}`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** "Fri 4 Dec, 09:42" */
+export const whenText = (d: Date) =>
+  `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(d).replace(',', '')}, ${timeHM(d)}`;
 
 export interface Reason { key: string; emoji: string; label: string; hint: string; tag: string | null; severity: 'low' | 'medium' | 'high' }
 /** What cost the loss. `tag` is the mistake tag written to the journal; null means "not a mistake". */

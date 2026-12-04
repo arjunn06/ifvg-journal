@@ -2,7 +2,7 @@
 // always the sum of the rows beside it (rows with no value for a field fall into an explicit remainder row).
 
 import * as A from '../../analytics';
-import { SESSIONS, sessionLabel } from '../../types';
+import { ENTRY_REASONS, SESSIONS, reasonOf, sessionLabel } from '../../types';
 import type { Account, ConfluenceItem, Strategy, Trade, TradeConfluence, TradeMistake } from '../../types';
 import { isoDate } from '../../format';
 
@@ -42,6 +42,26 @@ export function emotionRows(trades: Trade[]): Row[] {
   const none = rows.find((r) => r.key === 'none');
   return none ? [...named, none] : named;
 }
+/** "I took this trade because…": the four answers in the order they are offered (zero rows kept), then trades with no answer. */
+export function reasonRows(trades: Trade[]): Row[] {
+  const rows = A.breakdown(trades, (t) => (reasonOf(t.entry_reason) ? t.entry_reason! : 'none'), (k) => (k === 'none' ? 'Not recorded' : reasonOf(k)!.short));
+  const out = ENTRY_REASONS.map((x) => rows.find((r) => r.key === x.key) ?? empty(x.key, x.short));
+  const none = rows.find((r) => r.key === 'none');
+  return none ? [...out, none] : out;
+}
+
+/** Setup-led trades against every other reason, over the trades that have an answer. */
+export function reasonSplit(trades: Trade[]) {
+  const answered = trades.filter((t) => A.isClosed(t) && reasonOf(t.entry_reason));
+  return { setup: A.summarize(answered.filter((t) => t.entry_reason === 'setup')), other: A.summarize(answered.filter((t) => t.entry_reason !== 'setup')) };
+}
+
+/** The hour a trade was opened (local time), for the hours that have trades. */
+export function hourRows(trades: Trade[]): Row[] {
+  const rows = A.breakdown(trades, (t) => String(new Date(t.entry_date).getHours()), (k) => `${k.padStart(2, '0')}:00–${k.padStart(2, '0')}:59`);
+  return rows.sort((a, b) => +a.key - +b.key);
+}
+
 export function tierRows(trades: Trade[]): Row[] {
   const rows = A.breakdown(trades,
     (t) => (t.confluence_score == null ? 'none' : A.CONFLUENCE_TIERS.find((x) => t.confluence_score! >= x.lo && t.confluence_score! < x.hi)?.key ?? 'none'),
@@ -214,7 +234,7 @@ const csvCell = (v: string | number | null | undefined) => {
 };
 
 export function tradesCsv(trades: Trade[], accounts: Account[], strategies: Strategy[], mistakes: TradeMistake[]): string {
-  const head = ['Trade ID', 'Account', 'Symbol', 'Side', 'Setup', 'Session', 'Status', 'Opened', 'Closed', 'Quantity', 'Entry', 'Exit', 'Stop', 'Target', 'P&L', 'R', 'Risk', 'Commission', 'Checklist score', 'Emotion', 'Mistakes'];
+  const head = ['Trade ID', 'Account', 'Symbol', 'Side', 'Setup', 'Session', 'Status', 'Opened', 'Closed', 'Quantity', 'Entry', 'Exit', 'Stop', 'Target', 'P&L', 'R', 'Risk', 'Commission', 'Checklist score', 'Emotion', 'Mistakes', 'Taken because'];
   const tags = new Map<string, string[]>();
   for (const m of mistakes) (tags.get(m.trade_id) ?? tags.set(m.trade_id, []).get(m.trade_id)!).push(m.mistake_tag);
   const sorted = [...trades].sort((a, b) => +new Date(a.entry_date) - +new Date(b.entry_date));
@@ -224,7 +244,7 @@ export function tradesCsv(trades: Trade[], accounts: Account[], strategies: Stra
       t.id, accounts.find((a) => a.id === t.trading_account_id)?.name ?? '', t.symbol, t.trade_type,
       strategies.find((s) => s.id === t.strategy_id)?.name ?? '', t.session ? sessionLabel(t.session) : '', t.status,
       t.entry_date, t.exit_date, t.quantity, t.entry_price, t.exit_price, t.stop_loss, t.take_profit, t.pnl,
-      r == null ? null : Math.round(r * 100) / 100, t.risk_amount, t.commission, t.confluence_score, t.emotions, (tags.get(t.id) ?? []).join('; '),
+      r == null ? null : Math.round(r * 100) / 100, t.risk_amount, t.commission, t.confluence_score, t.emotions, (tags.get(t.id) ?? []).join('; '), reasonOf(t.entry_reason)?.short ?? null,
     ].map(csvCell).join(',');
   });
   return '﻿' + [head.map(csvCell).join(','), ...body].join('\r\n') + '\r\n';

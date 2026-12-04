@@ -200,14 +200,20 @@ export function JournalProvider({ children }: { children: ReactNode }) {
     let id = trade.id;
     const payload = { ...trade, user_id: userId } as Record<string, unknown>;
     delete payload.id;
-    if (id) {
-      const { error } = await supabase.from('trades').update(payload as never).eq('id', id);
-      if (error) throw new Error(error.message);
-    } else {
-      const { data: row, error } = await supabase.from('trades').insert(payload as never).select('id').single();
-      if (error) throw new Error(error.message);
-      id = (row as { id: string }).id;
+    const write = async (p: Record<string, unknown>) => {
+      if (id) return { error: (await supabase.from('trades').update(p as never).eq('id', id)).error, id };
+      const { data: row, error } = await supabase.from('trades').insert(p as never).select('id').single();
+      return { error, id: (row as { id: string } | null)?.id };
+    };
+    let res = await write(payload);
+    // Until migration 20261204090000 has run there is no entry_reason column: save the trade without it
+    // (a quick log also writes the reason into its notes) rather than losing the whole log.
+    if (res.error && 'entry_reason' in payload && /entry_reason/.test(res.error.message)) {
+      delete payload.entry_reason;
+      res = await write(payload);
     }
+    if (res.error) throw new Error(res.error.message);
+    id = res.id;
     if (extras?.confluence) {
       await supabase.from('trade_confluence').delete().eq('trade_id', id!);
       const rows = confluenceRows(id!);

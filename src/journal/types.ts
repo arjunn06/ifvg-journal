@@ -4,6 +4,7 @@
 export type Side = 'long' | 'short';
 export type TradeStatus = 'open' | 'closed' | 'cancelled';
 export type SessionKey = 'asia' | 'london' | 'new-york-am' | 'new-york-lunch' | 'new-york-pm';
+export type EntryReason = 'setup' | 'target' | 'recover' | 'impatient';
 
 export interface Account {
   id: string;
@@ -51,6 +52,8 @@ export interface Trade {
   confluence_score: number | null;
   /** 'manual' | 'quick' (logged from the quick-log flow, no prices) | broker sync names */
   source?: string | null;
+  /** Why the trade was taken (quick log: "I took this trade because…"); needs migration 20261204090000 */
+  entry_reason?: EntryReason | null;
   created_at: string;
 }
 
@@ -121,3 +124,18 @@ export const SESSIONS: { key: SessionKey; label: string; window: string }[] = [
 
 export const sessionLabel = (k: string | null | undefined) =>
   SESSIONS.find((s) => s.key === k)?.label ?? '—';
+
+/** The four answers to "I took this trade because…". `because` finishes the sentence; `short` is the name used in tables. */
+export const ENTRY_REASONS: { key: EntryReason; because: string; short: string }[] = [
+  { key: 'setup', because: 'my setup formed', short: 'Setup formed' },
+  { key: 'target', because: 'I wanted to achieve a profit target', short: 'Chasing a profit target' },
+  { key: 'recover', because: 'I wanted to make a loss back', short: 'Making a loss back' },
+  { key: 'impatient', because: 'I couldn’t wait for something cleaner', short: 'Couldn’t wait for cleaner' },
+];
+
+export const reasonOf = (k: string | null | undefined) => ENTRY_REASONS.find((r) => r.key === k);
+/** The answer as a sentence start: "My setup formed", "I wanted to make a loss back". */
+export const reasonLabel = (k: string | null | undefined) => {
+  const b = reasonOf(k)?.because;
+  return b ? b[0].toUpperCase() + b.slice(1) : '—';
+};

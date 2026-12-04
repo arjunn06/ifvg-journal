@@ -10,9 +10,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { useJournal } from '../JournalProvider';
 import { accountEquity } from '../analytics';
 import { money } from '../format';
-import type { Side, Trade } from '../types';
+import { ENTRY_REASONS, reasonLabel, reasonOf, sessionLabel, type EntryReason, type Side, type Trade } from '../types';
 import { MoodOrb } from './MoodOrb';
-import { LOSS_REASONS, MOODS, R_CHIPS, WIN_NOTES, afterNote, moodAt, recentSymbols, sessionNow, usualRisk, type Result } from './logic';
+import {
+  LOSS_REASONS, R_CHIPS, REASON_EMOJI, WHEN_CHIPS, WIN_NOTES, afterNote, dateValue, minutesAgo, momentOf, moodAt, recentSymbols, sessionNow, timeValue, usualRisk, whenText,
+  type Result, type WhenKey,
+} from './logic';
 import './quicklog.css';
 
 const Ctx = createContext<{ open: () => void }>({ open: () => undefined });
@@ -29,7 +32,7 @@ export function QuickLogProvider({ children }: { children: ReactNode }) {
   );
 }
 
-type Step = 'mode' | 'account' | 'pair' | 'side' | 'setup' | 'result' | 'size' | 'mood' | 'why' | 'save' | 'done';
+type Step = 'mode' | 'account' | 'pair' | 'side' | 'when' | 'setup' | 'because' | 'result' | 'size' | 'mood' | 'why' | 'save' | 'done';
 
 function QuickLog({ onClose }: { onClose: () => void }) {
   const nav = useNavigate();
@@ -41,6 +44,11 @@ function QuickLog({ onClose }: { onClose: () => void }) {
   const [symbol, setSymbol] = useState('');
   const [side, setSide] = useState<Side | null>(null);
   const [strategy, setStrategy] = useState<string | null>(null);
+  // when the trade was taken: "just now" until the trader says otherwise; the two fields hold the exact moment
+  const [whenKey, setWhenKey] = useState<WhenKey>('now');
+  const [dateStr, setDateStr] = useState(() => dateValue(new Date()));
+  const [timeStr, setTimeStr] = useState(() => timeValue(new Date()));
+  const [reason, setReason] = useState<EntryReason | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [r, setR] = useState<number | null>(null);
   const [amount, setAmount] = useState('');
@@ -66,7 +74,7 @@ function QuickLog({ onClose }: { onClose: () => void }) {
   const askAccount = scope === 'all' && active.length > 1;
   const hasSetups = strategies.some((x) => x.is_active);
   const flow: Step[] = useMemo(
-    () => ['mode', ...(askAccount ? ['account' as Step] : []), 'pair', 'side', ...(hasSetups ? ['setup' as Step] : []), 'result',
+    () => ['mode', ...(askAccount ? ['account' as Step] : []), 'pair', 'side', 'when', ...(hasSetups ? ['setup' as Step] : []), 'because', 'result',
       ...(result === 'flat' ? [] : ['size' as Step]), 'mood', ...(result === 'flat' ? [] : ['why' as Step]), 'save'],
     [result, askAccount, hasSetups],
   );
@@ -82,8 +90,16 @@ function QuickLog({ onClose }: { onClose: () => void }) {
   const clean = reasons.includes('clean');
   const customText = custom.trim().replace(/^./, (c) => c.toUpperCase());
 
+  // "Just now" is read at the moment of saving; any other answer is the two fields, which can't be in the future.
+  const taken = momentOf(dateStr, timeStr);
+  const future = !!taken && taken.getTime() > Date.now() + 60000;
+  const takenSession = taken ? sessionNow(taken) : null;
+  const pickWhen = (key: Exclude<WhenKey, 'custom'>, minutes: number) => { const d = minutesAgo(minutes); setWhenKey(key); setDateStr(dateValue(d)); setTimeStr(timeValue(d)); };
+  const editWhen = (date: string, time: string) => { setWhenKey('custom'); setDateStr(date); setTimeStr(time); };
+  const reasonSel = reasonOf(reason);
+
   const can: Record<Step, boolean> = {
-    mode: true, account: !!account, pair: !!symbol.trim(), side: !!side, setup: true, result: !!result,
+    mode: true, account: !!account, pair: !!symbol.trim(), side: !!side, when: !!taken && !future, setup: true, because: !!reason, result: !!result,
     size: pnl != null && pnl !== 0, mood: true, why: result === 'win' ? true : reasons.length > 0 || !!customText, save: pnl != null, done: true,
   };
   const next = () => { const n = flow[idx + 1]; if (n) setStep(n); };
@@ -106,7 +122,9 @@ function QuickLog({ onClose }: { onClose: () => void }) {
   });
 
   const save = async () => {
-    if (!acc || !side || !result || pnl == null) return;
+    if (!acc || !side || !result || pnl == null || !reasonSel) return;
+    const at = whenKey === 'now' ? new Date() : taken;
+    if (!at) return;
     setSaving(true); setErr('');
     const m = moodAt(mood);
     const wentRight = WIN_NOTES.filter((x) => wins.includes(x.key)).map((x) => x.label);
@@ -114,14 +132,15 @@ function QuickLog({ onClose }: { onClose: () => void }) {
       note.trim(),
       result === 'loss' && (chosenReasons.length || customText) ? `What cost it: ${[...chosenReasons.map((x) => x.label), customText].filter(Boolean).join(', ')}.` : '',
       result === 'win' && (wentRight.length || customText) ? `What went right: ${[...wentRight, customText].filter(Boolean).join(', ')}.` : '',
+      `I took this trade because ${reasonSel.because}.`,
       `Mood when taking it: ${m.label.toLowerCase()}.`,
     ].filter(Boolean);
-    const now = new Date();
     const trade: Partial<Trade> = {
       trading_account_id: acc.id, symbol: symbol.trim().toUpperCase(), trade_type: side, status: 'closed',
-      session: sessionNow(now), // a quick log has no prices or size: stored as NULL (needs migration 20261030120100)
+      session: sessionNow(at), // a quick log has no prices or size: stored as NULL (needs migration 20261030120100)
       entry_price: null as unknown as number, quantity: null as unknown as number, exit_price: null, stop_loss: null, take_profit: null,
-      entry_date: now.toISOString(), exit_date: now.toISOString(), pnl,
+      // no duration is asked, so it closes when it opened: the result lands on the day it was taken
+      entry_date: at.toISOString(), exit_date: at.toISOString(), pnl, entry_reason: reason,
       risk_amount: risk ?? null, risk_reward_ratio: null, commission: null, swap: null,
       strategy_id: strategy, notes: parts.join('\n'), emotions: m.emotion, confluence_score: null, screenshots: null, source: 'quick',
     };
@@ -177,7 +196,7 @@ function QuickLog({ onClose }: { onClose: () => void }) {
 
   const resetForAnother = () => {
     shots.forEach((x) => URL.revokeObjectURL(x.url)); setShots([]); setShotErr('');
-    setSymbol(''); setSide(null); setStrategy(null); setResult(null); setR(null); setAmount(''); setMood(50);
+    setSymbol(''); setSide(null); setStrategy(null); setReason(null); pickWhen('now', 0); setResult(null); setR(null); setAmount(''); setMood(50);
     setReasons([]); setWins([]); setCustom(''); setNote(''); setSaved(null); setErr(''); setStep(askAccount ? 'account' : 'pair');
   };
 
@@ -204,7 +223,7 @@ function QuickLog({ onClose }: { onClose: () => void }) {
               <h2 id="ql-title">How do you want to journal this one?</h2>
               <div className="ql-cards">
                 <button className="ql-card" onClick={next}>
-                  <span className="e">⚡</span><b>Quick log</b><span>Pair, result and how you felt. About 20 seconds, no prices.</span>
+                  <span className="e">⚡</span><b>Quick log</b><span>Pair, when, why, result and how you felt. About 30 seconds, no prices.</span>
                 </button>
                 <button className="ql-card" onClick={() => { onClose(); nav('/trades/new'); }}>
                   <span className="e">📝</span><b>Full journal</b><span>Prices, checklist, screenshots and the whole story.</span>
@@ -243,6 +262,43 @@ function QuickLog({ onClose }: { onClose: () => void }) {
               <div className="ql-two" role="group" aria-label="Side">
                 <button className={`ql-side long ${side === 'long' ? 'on' : ''}`} aria-pressed={side === 'long'} onClick={() => { setSide('long'); advance(); }}><span>📈</span> Long</button>
                 <button className={`ql-side short ${side === 'short' ? 'on' : ''}`} aria-pressed={side === 'short'} onClick={() => { setSide('short'); advance(); }}><span>📉</span> Short</button>
+              </div>
+            </>
+          )}
+
+          {step === 'when' && (
+            <>
+              <h2 id="ql-title">When did you take this trade? 🕒</h2>
+              <div className="ql-row" role="group" aria-label="How long ago">
+                {WHEN_CHIPS.map((x) => (
+                  <button key={x.key} className={`ql-chip ${whenKey === x.key ? 'on' : ''}`} aria-pressed={whenKey === x.key} onClick={() => pickWhen(x.key, x.minutes)}>{x.label}</button>
+                ))}
+              </div>
+              <div className="ql-when">
+                <label className="ql-amount">
+                  <span>Date</span>
+                  <input type="date" className="ql-input wide" value={dateStr} max={dateValue(new Date())} onChange={(e) => editWhen(e.target.value, timeStr)} aria-label="Date the trade was taken" />
+                </label>
+                <label className="ql-amount">
+                  <span>Time</span>
+                  <input type="time" className="ql-input wide" value={timeStr} onChange={(e) => editWhen(dateStr, e.target.value)} aria-label="Time the trade was taken" />
+                </label>
+              </div>
+              {future
+                ? <p className="j-err" role="alert">That hasn't happened yet. Pick a time that has passed.</p>
+                : taken && <p className="ql-help" aria-live="polite">{whenKey === 'now' ? 'Just now' : whenText(taken)} · <b>{takenSession ? sessionLabel(takenSession) : 'Outside the main sessions'}</b></p>}
+            </>
+          )}
+
+          {step === 'because' && (
+            <>
+              <h2 id="ql-title">I took this trade because… 💭</h2>
+              <div className="ql-list" role="group" aria-label="Why you took the trade">
+                {ENTRY_REASONS.map((x) => (
+                  <button key={x.key} className={`ql-pick ${reason === x.key ? 'on' : ''}`} aria-pressed={reason === x.key} onClick={() => { setReason(x.key); advance(); }}>
+                    <b><span className="e" aria-hidden="true">{REASON_EMOJI[x.key]}</span>{reasonLabel(x.key)}</b>
+                  </button>
+                ))}
               </div>
             </>
           )}
@@ -349,9 +405,11 @@ function QuickLog({ onClose }: { onClose: () => void }) {
                 <div>
                   <b>{symbol} {side}</b>
                   <span className="j-num">{pnl != null ? money(pnl, currency, { sign: true, base: acc?.initial_balance }) : ''}{rShown != null && risk && result !== 'flat' ? ` · ${rShown > 0 ? '+' : rShown < 0 ? '−' : ''}${Math.abs(rShown)}R` : ''}</span>
+                  {taken && <span className="w">{whenKey === 'now' ? 'Just now' : whenText(taken)}</span>}
                 </div>
                 <div className="r">
                   <span>{m.emoji} {m.label}</span>
+                  {reasonSel && <span>{REASON_EMOJI[reasonSel.key]} {reasonSel.short}</span>}
                   {result === 'loss' && <span>{[...chosenReasons.map((x) => x.emoji), ...(customText ? ['✍️'] : [])].join(' ')}</span>}
                 </div>
               </div>
@@ -388,7 +446,7 @@ function QuickLog({ onClose }: { onClose: () => void }) {
           {step === 'mode' && null}
           {step === 'pair' && symbol && !symbols.includes(symbol) && <button className="ql-next" onClick={next}>Continue</button>}
           {step === 'setup' && <button className="ql-ghost" onClick={() => { setStrategy(null); next(); }}>Skip, I'll add it later</button>}
-          {['size', 'mood'].includes(step) && <button className="ql-next" disabled={!can[step]} onClick={next}>Continue</button>}
+          {['when', 'size', 'mood'].includes(step) && <button className="ql-next" disabled={!can[step]} onClick={next}>Continue</button>}
           {step === 'why' && <button className="ql-next" disabled={!can.why} onClick={next}>{result === 'win' && wins.length === 0 && !customText ? 'Skip' : 'Continue'}</button>}
           {step === 'save' && <button className="ql-next" disabled={saving || !can.save} onClick={save}>{saving ? 'Saving…' : 'Save to journal'}</button>}
           {step === 'done' && saved && (
