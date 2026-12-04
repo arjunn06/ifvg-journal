@@ -56,12 +56,6 @@ export function reasonSplit(trades: Trade[]) {
   return { setup: A.summarize(answered.filter((t) => t.entry_reason === 'setup')), other: A.summarize(answered.filter((t) => t.entry_reason !== 'setup')) };
 }
 
-/** The hour a trade was opened (local time), for the hours that have trades. */
-export function hourRows(trades: Trade[]): Row[] {
-  const rows = A.breakdown(trades, (t) => String(new Date(t.entry_date).getHours()), (k) => `${k.padStart(2, '0')}:00–${k.padStart(2, '0')}:59`);
-  return rows.sort((a, b) => +a.key - +b.key);
-}
-
 export function tierRows(trades: Trade[]): Row[] {
   const rows = A.breakdown(trades,
     (t) => (t.confluence_score == null ? 'none' : A.CONFLUENCE_TIERS.find((x) => t.confluence_score! >= x.lo && t.confluence_score! < x.hi)?.key ?? 'none'),

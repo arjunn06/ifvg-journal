@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Pencil, Plus, Power, Scale, Trash2 } from 'lucide-react';
 import { useJournal } from '../../JournalProvider';
 import { equityCurve, isClosed, rOf, summarize, transactionNet } from '../../analytics';
-import { dec2, int, isoDate, money as fmtMoney, pct, timeHM, unlessHidden } from '../../format';
+import { dec2, int, isoDate, money as fmtMoney, pct, unlessHidden } from '../../format';
+import { clockOf } from '../../ui/tradeInfo';
 import { sessionLabel } from '../../types';
 import type { Account } from '../../types';
 import { ConfirmDialog, Empty, Kpis, PageHeader, Panel, PnL, Signed } from '../../ui/kit';
@@ -189,7 +190,7 @@ export function AccountDetail({ account: a, onEdit, onDemo }: { account: Account
                   <tbody>
                     {recent.map((t) => (
                       <tr key={t.id} className="j-click" tabIndex={0} onClick={() => nav(`/trades/${t.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/trades/${t.id}`)}>
-                        <td className="two"><span className="j-mono">{isoDate(t.entry_date)}</span><span className="j-sub">{timeHM(t.entry_date)}</span></td>
+                        <td className="two"><span className="j-mono">{isoDate(t.entry_date)}</span><span className="j-sub">{clockOf(t) || '—'}</span></td>
                         <td className="id"><span className={`j-side ${t.trade_type}`}>{t.trade_type === 'long' ? 'L' : 'S'}</span>{t.symbol}</td>
                         <td className="mut j-trunc">{stratName(t.strategy_id)}</td>
                         <td className="mut">{sessionLabel(t.session)}</td>

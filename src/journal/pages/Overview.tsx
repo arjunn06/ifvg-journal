@@ -11,6 +11,7 @@ import {
   periodStart, planAdherence, priorWindow, propStatus, rOf, summarize, topFinding,
 } from '../analytics';
 import { dec2, int, isoDate, money, pct, relativeDay, rMult, signedMoney, timeHM, tone as toneOf, unlessHidden } from '../format';
+import { clockOf } from '../ui/tradeInfo';
 import { SESSIONS, sessionLabel } from '../types';
 import { Avatar, Empty, ErrorBlock, Kpis, PageHeader, Panel, PnL, Range, RankList, Signed, Skel, Tabs, hueFor } from '../ui/kit';
 import { DailyBars, LineChart } from '../ui/charts';
@@ -311,7 +312,7 @@ export default function Overview() {
               <tbody>
                 {recent.map((t) => (
                   <tr key={t.id} className="j-click" tabIndex={0} onClick={() => nav(`/trades/${t.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/trades/${t.id}`)}>
-                    <td className="two"><span className="j-mono">{isoDate(t.entry_date)}</span><span className="j-sub">{timeHM(t.entry_date)}</span></td>
+                    <td className="two"><span className="j-mono">{isoDate(t.entry_date)}</span><span className="j-sub">{clockOf(t) || '—'}</span></td>
                     <td className="id"><span className={`j-side ${t.trade_type}`}>{t.trade_type === 'long' ? 'L' : 'S'}</span>{t.symbol}</td>
                     <td className="mut j-trunc">{stratName(t.strategy_id)}</td>
                     <td className="mut">{sessionLabel(t.session)}</td>
@@ -340,7 +341,7 @@ export default function Overview() {
           {todayTrades.filter(isClosed).slice(0, 4).map((t) => (
             <button key={t.id} className="j-row" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid var(--rule)', color: 'inherit', textAlign: 'left', cursor: 'pointer' }} onClick={() => nav(`/trades/${t.id}`)}>
               <span className={`j-side ${t.trade_type}`}>{t.trade_type === 'long' ? 'L' : 'S'}</span>
-              <span className="grow"><span className="t">{t.symbol}</span><span className="s" style={{ display: 'block' }}>{timeHM(t.entry_date)} · {stratName(t.strategy_id)}</span></span>
+              <span className="grow"><span className="t">{t.symbol}</span><span className="s" style={{ display: 'block' }}>{clockOf(t) ? `${clockOf(t)} · ` : ''}{stratName(t.strategy_id)}</span></span>
               <span style={{ textAlign: 'right' }}><PnL v={t.pnl} currency={currency} /><span className="s j-num" style={{ display: 'block' }}><Signed v={rOf(t)} digits={2} suffix="R" /></span></span>
             </button>
           ))}

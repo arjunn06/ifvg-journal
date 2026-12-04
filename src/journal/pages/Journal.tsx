@@ -9,13 +9,13 @@ import { useJournal } from '../JournalProvider';
 import { useQuickLog } from '../quicklog/QuickLog';
 import { PERIODS, rOf, type Period } from '../analytics';
 import { SESSIONS, sessionLabel, type Trade } from '../types';
-import { int, isoDate, money, price, shortDate, timeHM, tone, qty } from '../format';
+import { int, isoDate, money, price, shortDate, tone, qty } from '../format';
 import { useViewMode } from '../view';
 import { Empty, ErrorBlock, PageHeader, Panel, Pill, PnL, Range, Signed, Skel } from '../ui/kit';
 import { TradeCover } from '../ui/TradeCover';
 import TradeInspector, { InspectorEmpty } from '../ui/TradeInspector';
 import ImportTradesDialog from './ImportTradesDialog';
-import { RESULTS, byEntryDesc, mistakesFor, resultOf, type Result } from '../ui/tradeInfo';
+import { RESULTS, byEntryDesc, clockOf, mistakesFor, resultOf, type Result } from '../ui/tradeInfo';
 import './journal-list.css';
 
 const PAGE = 50;
@@ -233,7 +233,7 @@ export default function Journal() {
                 <tr key={t.id} data-id={t.id} className="j-click" aria-selected={sel} tabIndex={sel || (!selected && i === 0) ? 0 : -1}
                   onClick={() => onRow(t)}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); openTrade(t); } else move(e, i); }}>
-                  <td className="two"><span className="j-mono">{isoDate(t.entry_date)}</span><span className="j-sub">{timeHM(t.entry_date)}</span></td>
+                  <td className="two"><span className="j-mono">{isoDate(t.entry_date)}</span><span className="j-sub">{clockOf(t) || '—'}</span></td>
                   <td className="id"><span className={`j-side ${t.trade_type}`} title={t.trade_type}>{t.trade_type === 'long' ? 'L' : 'S'}</span>{t.symbol}</td>
                   <td className="two"><span className="jl-setup">{stratName(t.strategy_id)}</span><span className="j-sub jl-sess-sub">{sessionLabel(t.session)}</span></td>
                   <td className="mut c-sess">{sessionLabel(t.session)}</td>
@@ -263,7 +263,7 @@ export default function Journal() {
           return (
             <button key={t.id} role="listitem" className="jl-item" onClick={() => openTrade(t)}>
               <span className="l1">
-                <span className="id"><span className={`j-side ${t.trade_type}`}>{t.trade_type === 'long' ? 'L' : 'S'}</span><b>{t.symbol}</b><span className="j-meta j-num">{shortDate(t.entry_date)} {timeHM(t.entry_date)}</span></span>
+                <span className="id"><span className={`j-side ${t.trade_type}`}>{t.trade_type === 'long' ? 'L' : 'S'}</span><b>{t.symbol}</b><span className="j-meta j-num">{[shortDate(t.entry_date), clockOf(t)].filter(Boolean).join(' ')}</span></span>
                 {t.status === 'open' ? <Pill kind="warn">Open</Pill> : <PnL v={t.pnl} currency={currency} />}
               </span>
               <span className="l2">
@@ -308,7 +308,7 @@ export default function Journal() {
                   {isOpen ? <span className="j-dim">in market</span> : <Signed v={rOf(t)} digits={2} suffix="R" />}
                 </span>
                 <span className="l2">
-                  <span className="j-trunc">{shortDate(t.entry_date)} {timeHM(t.entry_date)} · {sessionLabel(t.session)}</span>
+                  <span className="j-trunc">{[shortDate(t.entry_date), clockOf(t)].filter(Boolean).join(' ')} · {sessionLabel(t.session)}</span>
                   {n > 0 && <span className="jg-mist" title={mistakesFor(t, mistakes).map((m) => m.mistake_tag).join(', ')}>{plural(n, 'mistake')}</span>}
                 </span>
               </span>

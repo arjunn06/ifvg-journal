@@ -9,7 +9,7 @@ import { duration, money, rMult, qty } from '../format';
 import { sessionLabel } from '../types';
 import { Empty, Kpis, PageHeader, Panel, Pill, Skel } from '../ui/kit';
 import TradeInspector, { DeleteTradeDialog, useTradeFacts, whenLabel } from '../ui/TradeInspector';
-import { byEntryDesc, resultKind, resultLabel, sideWord } from '../ui/tradeInfo';
+import { byEntryDesc, hasClock, resultKind, resultLabel, sideWord } from '../ui/tradeInfo';
 import type { Trade } from '../types';
 import './journal-list.css';
 
@@ -49,7 +49,7 @@ function Detail({ trade, older, newer }: { trade: Trade; older: Trade | null; ne
   const open = trade.status === 'open';
   const cur = f.currency;
   const base = f.base;
-  const sub = `${whenLabel(trade.entry_date)} · ${f.account?.name ?? 'Unknown account'}${f.strategy ? ` · ${f.strategy.name}` : ''}`;
+  const sub = `${whenLabel(trade.entry_date, hasClock(trade))} · ${f.account?.name ?? 'Unknown account'}${f.strategy ? ` · ${f.strategy.name}` : ''}`;
   const score = f.checklist.score;
 
   return (

@@ -10,11 +10,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { useJournal } from '../JournalProvider';
 import { accountEquity } from '../analytics';
 import { money } from '../format';
-import { ENTRY_REASONS, reasonLabel, reasonOf, sessionLabel, type EntryReason, type Side, type Trade } from '../types';
+import { ENTRY_REASONS, reasonLabel, reasonOf, type EntryReason, type Side, type Trade } from '../types';
 import { MoodOrb } from './MoodOrb';
 import {
-  LOSS_REASONS, R_CHIPS, REASON_EMOJI, WHEN_CHIPS, WIN_NOTES, afterNote, dateValue, minutesAgo, momentOf, moodAt, recentSymbols, sessionNow, timeValue, usualRisk, whenText,
-  type Result, type WhenKey,
+  LOSS_REASONS, R_CHIPS, REASON_EMOJI, SESSION_CHOICES, WIN_NOTES, afterNote, dateValue, dayText, momentIn, moodAt, recentSymbols, sessionNow, usualRisk,
+  type Result, type Sess,
 } from './logic';
 import './quicklog.css';
 
@@ -44,10 +44,10 @@ function QuickLog({ onClose }: { onClose: () => void }) {
   const [symbol, setSymbol] = useState('');
   const [side, setSide] = useState<Side | null>(null);
   const [strategy, setStrategy] = useState<string | null>(null);
-  // when the trade was taken: "just now" until the trader says otherwise; the two fields hold the exact moment
-  const [whenKey, setWhenKey] = useState<WhenKey>('now');
+  // when the trade was taken: a day (today until the trader says otherwise) and a session (the one open now to start with)
+  const [dayKey, setDayKey] = useState<'today' | 'yesterday' | 'custom'>('today');
   const [dateStr, setDateStr] = useState(() => dateValue(new Date()));
-  const [timeStr, setTimeStr] = useState(() => timeValue(new Date()));
+  const [sess, setSess] = useState<Sess>(() => sessionNow() ?? 'other');
   const [reason, setReason] = useState<EntryReason | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [r, setR] = useState<number | null>(null);
@@ -90,16 +90,14 @@ function QuickLog({ onClose }: { onClose: () => void }) {
   const clean = reasons.includes('clean');
   const customText = custom.trim().replace(/^./, (c) => c.toUpperCase());
 
-  // "Just now" is read at the moment of saving; any other answer is the two fields, which can't be in the future.
-  const taken = momentOf(dateStr, timeStr);
-  const future = !!taken && taken.getTime() > Date.now() + 60000;
-  const takenSession = taken ? sessionNow(taken) : null;
-  const pickWhen = (key: Exclude<WhenKey, 'custom'>, minutes: number) => { const d = minutesAgo(minutes); setWhenKey(key); setDateStr(dateValue(d)); setTimeStr(timeValue(d)); };
-  const editWhen = (date: string, time: string) => { setWhenKey('custom'); setDateStr(date); setTimeStr(time); };
+  // The trade is stored at a moment inside that session on that day. There is none while it hasn't happened yet.
+  const taken = useMemo(() => momentIn(dateStr, sess), [dateStr, sess]);
+  const sessChoice = SESSION_CHOICES.find((x) => x.key === sess)!;
+  const pickDay = (key: 'today' | 'yesterday') => { const d = new Date(); if (key === 'yesterday') d.setDate(d.getDate() - 1); setDayKey(key); setDateStr(dateValue(d)); };
   const reasonSel = reasonOf(reason);
 
   const can: Record<Step, boolean> = {
-    mode: true, account: !!account, pair: !!symbol.trim(), side: !!side, when: !!taken && !future, setup: true, because: !!reason, result: !!result,
+    mode: true, account: !!account, pair: !!symbol.trim(), side: !!side, when: !!taken, setup: true, because: !!reason, result: !!result,
     size: pnl != null && pnl !== 0, mood: true, why: result === 'win' ? true : reasons.length > 0 || !!customText, save: pnl != null, done: true,
   };
   const next = () => { const n = flow[idx + 1]; if (n) setStep(n); };
@@ -123,7 +121,7 @@ function QuickLog({ onClose }: { onClose: () => void }) {
 
   const save = async () => {
     if (!acc || !side || !result || pnl == null || !reasonSel) return;
-    const at = whenKey === 'now' ? new Date() : taken;
+    const at = taken;
     if (!at) return;
     setSaving(true); setErr('');
     const m = moodAt(mood);
@@ -137,9 +135,10 @@ function QuickLog({ onClose }: { onClose: () => void }) {
     ].filter(Boolean);
     const trade: Partial<Trade> = {
       trading_account_id: acc.id, symbol: symbol.trim().toUpperCase(), trade_type: side, status: 'closed',
-      session: sessionNow(at), // a quick log has no prices or size: stored as NULL (needs migration 20261030120100)
+      session: sess === 'other' ? null : sess, // a quick log has no prices or size: stored as NULL (needs migration 20261030120100)
       entry_price: null as unknown as number, quantity: null as unknown as number, exit_price: null, stop_loss: null, take_profit: null,
-      // no duration is asked, so it closes when it opened: the result lands on the day it was taken
+      // placed inside the chosen session (no clock time is asked, see hasClock); with no duration it closes when it opened,
+      // so the result lands on the day it was taken
       entry_date: at.toISOString(), exit_date: at.toISOString(), pnl, entry_reason: reason,
       risk_amount: risk ?? null, risk_reward_ratio: null, commission: null, swap: null,
       strategy_id: strategy, notes: parts.join('\n'), emotions: m.emotion, confluence_score: null, screenshots: null, source: 'quick',
@@ -196,7 +195,7 @@ function QuickLog({ onClose }: { onClose: () => void }) {
 
   const resetForAnother = () => {
     shots.forEach((x) => URL.revokeObjectURL(x.url)); setShots([]); setShotErr('');
-    setSymbol(''); setSide(null); setStrategy(null); setReason(null); pickWhen('now', 0); setResult(null); setR(null); setAmount(''); setMood(50);
+    setSymbol(''); setSide(null); setStrategy(null); setReason(null); setDayKey('today'); setDateStr(dateValue(new Date())); setSess(sessionNow() ?? 'other'); setResult(null); setR(null); setAmount(''); setMood(50);
     setReasons([]); setWins([]); setCustom(''); setNote(''); setSaved(null); setErr(''); setStep(askAccount ? 'account' : 'pair');
   };
 
@@ -269,24 +268,24 @@ function QuickLog({ onClose }: { onClose: () => void }) {
           {step === 'when' && (
             <>
               <h2 id="ql-title">When did you take this trade? 🕒</h2>
-              <div className="ql-row" role="group" aria-label="How long ago">
-                {WHEN_CHIPS.map((x) => (
-                  <button key={x.key} className={`ql-chip ${whenKey === x.key ? 'on' : ''}`} aria-pressed={whenKey === x.key} onClick={() => pickWhen(x.key, x.minutes)}>{x.label}</button>
-                ))}
-              </div>
               <div className="ql-when">
-                <label className="ql-amount">
-                  <span>Date</span>
-                  <input type="date" className="ql-input wide" value={dateStr} max={dateValue(new Date())} onChange={(e) => editWhen(e.target.value, timeStr)} aria-label="Date the trade was taken" />
-                </label>
-                <label className="ql-amount">
-                  <span>Time</span>
-                  <input type="time" className="ql-input wide" value={timeStr} onChange={(e) => editWhen(dateStr, e.target.value)} aria-label="Time the trade was taken" />
-                </label>
+                <p className="ql-sub">Day</p>
+                <div className="ql-row" role="group" aria-label="Day">
+                  <button className={`ql-chip ${dayKey === 'today' ? 'on' : ''}`} aria-pressed={dayKey === 'today'} onClick={() => pickDay('today')}>Today</button>
+                  <button className={`ql-chip ${dayKey === 'yesterday' ? 'on' : ''}`} aria-pressed={dayKey === 'yesterday'} onClick={() => pickDay('yesterday')}>Yesterday</button>
+                  <input type="date" className={`ql-input ql-date ${dayKey === 'custom' ? 'on' : ''}`} value={dateStr} max={dateValue(new Date())}
+                    onChange={(e) => { setDayKey('custom'); setDateStr(e.target.value); }} aria-label="Or pick another day" />
+                </div>
+                <p className="ql-sub">Session</p>
+                <div className="ql-row" role="group" aria-label="Session">
+                  {SESSION_CHOICES.map((x) => (
+                    <button key={x.key} className={`ql-chip ${sess === x.key ? 'on' : ''}`} aria-pressed={sess === x.key} onClick={() => setSess(x.key)}>{x.label}</button>
+                  ))}
+                </div>
               </div>
-              {future
-                ? <p className="j-err" role="alert">That hasn't happened yet. Pick a time that has passed.</p>
-                : taken && <p className="ql-help" aria-live="polite">{whenKey === 'now' ? 'Just now' : whenText(taken)} · <b>{takenSession ? sessionLabel(takenSession) : 'Outside the main sessions'}</b></p>}
+              {taken
+                ? <p className="ql-help" aria-live="polite">{dayText(taken)} · <b>{sessChoice.label}</b>{sessChoice.window ? ` (${sessChoice.window} ET)` : ''}</p>
+                : <p className="j-err" role="alert">{dateStr > dateValue(new Date()) ? "That day hasn't come yet." : `${sessChoice.label} hasn't started yet today. Pick another session or day.`}</p>}
             </>
           )}
 
@@ -405,7 +404,7 @@ function QuickLog({ onClose }: { onClose: () => void }) {
                 <div>
                   <b>{symbol} {side}</b>
                   <span className="j-num">{pnl != null ? money(pnl, currency, { sign: true, base: acc?.initial_balance }) : ''}{rShown != null && risk && result !== 'flat' ? ` · ${rShown > 0 ? '+' : rShown < 0 ? '−' : ''}${Math.abs(rShown)}R` : ''}</span>
-                  {taken && <span className="w">{whenKey === 'now' ? 'Just now' : whenText(taken)}</span>}
+                  {taken && <span className="w">{dayText(taken)} · {sessChoice.label}</span>}
                 </div>
                 <div className="r">
                   <span>{m.emoji} {m.label}</span>

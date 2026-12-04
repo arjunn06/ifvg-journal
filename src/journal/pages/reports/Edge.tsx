@@ -5,13 +5,12 @@ import type { Strategy, Trade } from '../../types';
 import { Empty, Kpis, Panel, RankList } from '../../ui/kit';
 import { MatrixGrid } from './MatrixGrid';
 import { BreakdownTable, rankRows } from './shared';
-import { hourRows, matrixData, sessionRows, sideRows, strategyRows, symbolRows, weekdayRows } from './stats';
+import { matrixData, sessionRows, sideRows, strategyRows, symbolRows, weekdayRows } from './stats';
 
 export function Edge({ trades, s, currency, strategies, periodLabel }: { trades: Trade[]; s: A.Summary; currency: string; strategies: Strategy[]; periodLabel: string }) {
   const m = useMemo(() => matrixData(trades), [trades]);
   const sessions = useMemo(() => sessionRows(trades), [trades]);
   const days = useMemo(() => weekdayRows(trades), [trades]);
-  const hours = useMemo(() => hourRows(trades), [trades]);
   const setups = useMemo(() => strategyRows(trades, strategies), [trades, strategies]);
   const symbols = useMemo(() => rankRows(symbolRows(trades), currency), [trades, currency]);
   const sides = useMemo(() => rankRows(sideRows(trades), currency), [trades, currency]);
@@ -51,12 +50,6 @@ export function Edge({ trades, s, currency, strategies, periodLabel }: { trades:
         </Panel>
         <Panel className="j-span-6 rp-half" title="By weekday" meta={sample(n)}>
           <BreakdownTable label="Result by weekday" idHeader="Day opened" rows={days} total={s} currency={currency} />
-        </Panel>
-      </div>
-
-      <div className="j-grid">
-        <Panel className="j-span-12" title="By hour opened" meta={`${sample(n)} · your local time`}>
-          <BreakdownTable label="Result by hour opened" idHeader="Hour opened" rows={hours} total={s} currency={currency} />
         </Panel>
       </div>
 

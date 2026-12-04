@@ -2,6 +2,7 @@
 // Nothing here is stored: every figure is computed from the rows.
 
 import { rOf } from '../analytics';
+import { timeHM } from '../format';
 import type { ConfluenceItem, Trade, TradeConfluence, TradeMistake } from '../types';
 
 export type Result = 'won' | 'lost' | 'flat' | 'open' | 'cancelled';
@@ -37,7 +38,21 @@ export function checklistFor(trade: Trade, items: ConfluenceItem[], links: Trade
 
 export const mistakesFor = (trade: Trade, all: TradeMistake[]) => all.filter((m) => m.trade_id === trade.id);
 
-export const byEntryDesc = (a: Trade, b: Trade) => +new Date(b.entry_date) - +new Date(a.entry_date);
+/**
+ * A quick log gives a day and a session, not a time, so it is stored at a moment inside the session on a NOMINAL_STEP-minute
+ * mark, to the second. That moment is a place-holder: no clock time is shown for it. (A quick log from before this
+ * was placed at the minute it was logged, so it fails the test and keeps its time.)
+ */
+export const NOMINAL_STEP = 15;
+export function hasClock(t: Trade): boolean {
+  if (t.source !== 'quick') return true;
+  const d = new Date(t.entry_date);
+  return !(d.getSeconds() === 0 && d.getMilliseconds() === 0 && d.getMinutes() % NOMINAL_STEP === 0);
+}
+/** "09:42", or '' when the trade has no real clock time. */
+export const clockOf = (t: Trade) => (hasClock(t) ? timeHM(t.entry_date) : '');
+
+export const byEntryDesc =(a: Trade, b: Trade) => +new Date(b.entry_date) - +new Date(a.entry_date);
 
 export const sideWord = (t: Trade) => (t.trade_type === 'long' ? 'long' : 'short');
 export { rOf };

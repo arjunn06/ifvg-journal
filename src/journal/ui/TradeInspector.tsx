@@ -11,14 +11,14 @@ import { rOf } from '../analytics';
 import { reasonLabel, sessionLabel, type Trade } from '../types';
 import { ConfirmDialog, Dialog, Empty, Panel, Pill, PnL, Signed } from './kit';
 import { TradeLadder as RLadder } from './TradeLadder';
-import { checklistFor, mistakesFor, resultKind, resultLabel, resultOf, sideWord } from './tradeInfo';
+import { checklistFor, hasClock, mistakesFor, resultKind, resultLabel, resultOf, sideWord } from './tradeInfo';
 import './trade-inspector.css';
 
 /** "Fri 30 Oct, 09:42" */
-export const whenLabel = (iso: string) =>
-  `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso)).replace(',', '')}, ${timeHM(iso)}`;
+export const whenLabel = (iso: string, clock = true) =>
+  `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso)).replace(',', '')}${clock ? `, ${timeHM(iso)}` : ''}`;
 
-const stamp = (iso: string | null) => (iso ? `${isoDate(iso)} ${timeHM(iso)}` : '—');
+const stamp = (t: Trade, iso: string | null) => (iso ? `${isoDate(iso)}${hasClock(t) ? ` ${timeHM(iso)}` : ''}` : '—');
 const cap = (s: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : '—');
 
 /** Everything a section needs about a trade, looked up once. */
@@ -61,8 +61,8 @@ function Execution({ trade, f }: { trade: Trade; f: Facts }) {
       <dt>Commission</dt><dd className="j-num">{trade.commission != null ? money(-Math.abs(trade.commission), f.currency, { base: f.base }) : '—'}</dd>
       <dt>Swap</dt><dd className="j-num">{trade.swap != null ? money(trade.swap, f.currency, { base: f.base }) : '—'}</dd>
       <dt>Duration</dt><dd className="j-num">{open ? 'Running' : duration(trade.entry_date, trade.exit_date)}</dd>
-      <dt>Opened</dt><dd className="j-num">{stamp(trade.entry_date)}</dd>
-      <dt>Closed</dt><dd className="j-num">{stamp(trade.exit_date)}</dd>
+      <dt>Opened</dt><dd className="j-num">{stamp(trade, trade.entry_date)}</dd>
+      <dt>Closed</dt><dd className="j-num">{stamp(trade, trade.exit_date)}</dd>
     </dl>
   );
 }
@@ -144,7 +144,7 @@ export function DeleteTradeDialog({ trade, open, onClose }: { trade: Trade; open
   const nav = useNavigate();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const name = `${trade.symbol} ${sideWord(trade)} on ${isoDate(trade.entry_date)} at ${timeHM(trade.entry_date)}`;
+  const name = `${trade.symbol} ${sideWord(trade)} on ${isoDate(trade.entry_date)}${hasClock(trade) ? ` at ${timeHM(trade.entry_date)}` : ''}`;
   const go = async () => {
     setBusy(true); setErr(null);
     try { await deleteTrade(trade.id); onClose(); nav('/trades'); } catch (e) { setErr((e as Error).message); setBusy(false); }
@@ -196,7 +196,7 @@ export default function TradeInspector({ trade, variant }: { trade: Trade; varia
         </div>
         <button className="j-link" onClick={() => nav(`/trades/${trade.id}`)}>Open <ArrowUpRight /></button>
       </header>
-      <p className="jti-when j-meta">{whenLabel(trade.entry_date)} · {f.account?.name ?? 'Unknown account'}</p>
+      <p className="jti-when j-meta">{whenLabel(trade.entry_date, hasClock(trade))} · {f.account?.name ?? 'Unknown account'}</p>
       <div className="jti-result">
         <span className="pnl"><PnL v={trade.status === 'open' ? null : trade.pnl} currency={f.currency} base={f.base} /></span>
         <span className="r">{f.r != null ? <Signed v={f.r} digits={2} suffix="R" /> : <span className="j-dim">{trade.status === 'open' ? 'In the market' : 'No R'}</span>}</span>

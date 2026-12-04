@@ -6,7 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useJournal } from '../JournalProvider';
 import { byStrategy, dailyMap, dayKey, monthGrid, summarize, rOf, type Day } from '../analytics';
-import { compact, int, isoDate, money, monthLabel, pct, signed, signedMoney, timeHM } from '../format';
+import { compact, int, isoDate, money, monthLabel, pct, signed, signedMoney } from '../format';
+import { clockOf } from '../ui/tradeInfo';
 import { sessionLabel } from '../types';
 import { Empty, ErrorBlock, Kpis, PageHeader, Panel, PnL, RankList, Signed } from '../ui/kit';
 
@@ -125,7 +126,7 @@ export default function Calendar() {
                   <span className={`j-side ${t.trade_type}`}>{t.trade_type === 'long' ? 'L' : 'S'}</span>
                   <span className="grow">
                     <span className="t">{t.symbol}</span>
-                    <span className="s" style={{ display: 'block' }}><span className="j-mono">{timeHM(t.entry_date)}</span> · {sessionLabel(t.session)} · {stratName(t.strategy_id)}</span>
+                    <span className="s" style={{ display: 'block' }}>{clockOf(t) && <><span className="j-mono">{clockOf(t)}</span> · </>}{sessionLabel(t.session)} · {stratName(t.strategy_id)}</span>
                   </span>
                   <span style={{ textAlign: 'right' }}>
                     <PnL v={t.pnl} currency={currency} />

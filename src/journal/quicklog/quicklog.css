@@ -158,10 +158,12 @@ textarea.ql-input.wide { height: auto; padding: 12px 16px; font: 400 14px/20px v
 :root[data-theme="light"] .ql-orb .rg.r3 { border-color: hsl(var(--h) 55% 56% / 0.55); background: radial-gradient(circle at 50% 50%, hsl(var(--h) 60% 60% / 0.16), hsl(var(--h) 60% 60% / 0.04)); }
 :root[data-theme="light"] .ql-orb .rg.r2 { border-color: hsl(var(--h) 65% 52% / 0.6); }
 
-/* when did you take it: quick answers, then the exact date and time */
-.ql-when { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ql-when .ql-amount { margin-top: 0; } /* the two fields sit side by side, so the stacked-field nudge doesn't apply */
-.ql-when .ql-input.wide { min-width: 0; font: 500 14px var(--mono); }
+/* when did you take it: a day and a session */
+.ql-when { display: grid; gap: 8px; text-align: center; }
+.ql-when .ql-sub { margin: 4px 0 0; }
+.ql-when .ql-row { gap: 8px; }
+.ql-date { width: 168px; min-width: 0; }
+.ql-date.on { border-color: var(--sig); }
 .ql-body .j-err { text-align: center; margin: -8px 0 0; }
 .ql-pick b { display: flex; align-items: center; gap: 12px; line-height: 20px; }
 .ql-pick b .e { font-size: 20px; line-height: 1; }

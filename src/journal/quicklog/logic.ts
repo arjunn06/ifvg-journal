@@ -1,9 +1,10 @@
 // Quick log: pure helpers. A quick log records what a trader can answer in a few taps (pair, side, when it was
 // taken, why, result, state of mind, what cost the loss) and leaves prices and size empty (NULL in the database, shown as a dash).
 
-import type { EntryReason, SessionKey, Trade, TradeMistake } from '../types';
+import { SESSIONS, type EntryReason, type SessionKey, type Trade, type TradeMistake } from '../types';
 import { isClosed, pnlOf } from '../analytics';
-import { isoDate, timeHM } from '../format';
+import { isoDate } from '../format';
+import { NOMINAL_STEP } from '../ui/tradeInfo';
 
 export interface Mood { label: string; emoji: string; emotion: string; hue: number }
 
@@ -23,30 +24,34 @@ export type Result = 'win' | 'loss' | 'flat';
 
 export const REASON_EMOJI: Record<EntryReason, string> = { setup: '✅', target: '💰', recover: '🔁', impatient: '⏳' };
 
-// "When did you take this trade?" Quick answers are offsets from now; the date and time fields take anything else.
-export type WhenKey = 'now' | '30' | '60' | '120' | 'yesterday' | 'custom';
-export const WHEN_CHIPS: { key: Exclude<WhenKey, 'custom'>; label: string; minutes: number }[] = [
-  { key: 'now', label: 'Just now', minutes: 0 },
-  { key: '30', label: '30 min ago', minutes: 30 },
-  { key: '60', label: '1 hour ago', minutes: 60 },
-  { key: '120', label: '2 hours ago', minutes: 120 },
-  { key: 'yesterday', label: 'Yesterday', minutes: 24 * 60 },
+// "When did you take this trade?" A day and a session, no clock time. The trade is stored at a moment inside that session.
+export type Sess = SessionKey | 'other';
+export const SESSION_CHOICES: { key: Sess; label: string; window: string | null }[] = [
+  ...SESSIONS.map((s) => ({ key: s.key as Sess, label: s.label, window: s.window })),
+  { key: 'other', label: 'Other time', window: null },
 ];
-export const minutesAgo = (m: number, from = new Date()) => new Date(from.getTime() - m * 60000);
 
-/** Value for <input type="date"> / <input type="time">, in local time. */
+/** Value for <input type="date">, in local time. */
 export const dateValue = (d: Date) => isoDate(d);
-export const timeValue = (d: Date) => timeHM(d);
-/** A date field and a time field back into a moment; null while either is empty or invalid. */
-export function momentOf(date: string, time: string): Date | null {
-  if (!date || !time) return null;
-  const d = new Date(`${date}T${time}`);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+/** "Fri 4 Dec" */
+export const dayText = (d: Date) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(d).replace(',', '');
 
-/** "Fri 4 Dec, 09:42" */
-export const whenText = (d: Date) =>
-  `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(d).replace(',', '')}, ${timeHM(d)}`;
+/**
+ * Where a quick log is stored: a moment on the given local day (yyyy-mm-dd) that falls inside the session, on a
+ * NOMINAL_STEP-minute mark. It is the middle of the session on that day, or of the part of it that has already passed.
+ * null when none has (a session that has not started yet today) or the date is empty.
+ */
+export function momentIn(date: string, sess: Sess, now = new Date()): Date | null {
+  const [y, m, d] = date.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const hits: Date[] = [];
+  for (let min = 0; min < 24 * 60; min += NOMINAL_STEP) {
+    const t = new Date(y, m - 1, d, 0, min);
+    if (t.getTime() > now.getTime()) break;
+    if (t.getDate() === d && sessionNow(t) === (sess === 'other' ? null : sess)) hits.push(t);
+  }
+  return hits[Math.floor(hits.length / 2)] ?? null;
+}
 
 export interface Reason { key: string; emoji: string; label: string; hint: string; tag: string | null; severity: 'low' | 'medium' | 'high' }
 /** What cost the loss. `tag` is the mistake tag written to the journal; null means "not a mistake". */
@@ -70,9 +75,11 @@ export const WIN_NOTES = [
 
 export const R_CHIPS: Record<Result, number[]> = { win: [1, 2, 3, 5], loss: [-0.5, -1, -1.5, -2], flat: [] };
 
+const NEW_YORK = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hour12: false });
+
 /** Which trading session is open now, from New York time (the sessions are defined in ET). */
 export function sessionNow(d = new Date()): SessionKey | null {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d);
+  const parts = NEW_YORK.formatToParts(d);
   const h = Number(parts.find((p) => p.type === 'hour')?.value) % 24 + Number(parts.find((p) => p.type === 'minute')?.value) / 60;
   if (h >= 20 || h < 0.5) return 'asia';
   if (h >= 2 && h < 5) return 'london';
